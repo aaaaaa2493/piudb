@@ -9,6 +9,7 @@ class Icons {
         sliders: 'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8M7 4v4m10 2v4m-8 2v4',
         reset: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
         close: 'M6 6l12 12M18 6 6 18',
+        pin: 'm15 3 6 6-2 1-4 4v4l-1 1-9-9 1-1h4l4-4zM9.5 14.5 3 21',
         shuffle: 'M3 6h2c6 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3',
         grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
         list: 'M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2',

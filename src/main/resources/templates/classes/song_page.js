@@ -7,9 +7,10 @@ class SongPage {
     content = byId('song-content');
     preview = byId('art-preview');
 
-    constructor(catalog, setPickers) {
+    constructor(catalog, setPickers, onChange) {
         this.catalog = catalog;
         this.setPickers = setPickers;
+        this.onChange = onChange;
         this.root.addEventListener('click', event => this.handleClick(event));
         this.content.addEventListener('change', event => {
             if (event.target.id === 'chart-scope') {
@@ -30,13 +31,36 @@ class SongPage {
     }
 
     close() {
+        if (!this.active) return;
         this.preview.close();
         this.root.hidden = true;
     }
 
-    open(id, preferred, section) {
+    viewState() {
+        return {
+            scroll: window.scrollY,
+            allCharts: this.allCharts,
+            mode: this.content.querySelector('.chart-modes [aria-pressed=true]')?.dataset.mode,
+            eventType: byId('event-type')?.value,
+        };
+    }
+
+    restoreView(view) {
+        if (view.mode && view.mode !== 'All') {
+            const options = this.content.querySelectorAll('.chart-modes button');
+            const option = [...options].find(button => button.dataset.mode === view.mode);
+            if (option) this.filterMode(option);
+        }
+        const events = byId('event-type');
+        if (view.eventType && events && [...events.options].some(option => option.value === view.eventType)) {
+            events.value = view.eventType;
+            this.filterHistory(view.eventType);
+        }
+        window.scrollTo(0, view.scroll);
+    }
+
+    open(id, preferred, view) {
         this.root.hidden = false;
-        byId('back-library').querySelector('span').textContent = `Back to ${section}`;
         const source = this.catalog.song(id);
         this.tabs.hidden = !source;
         byId('share-song').hidden = !source;
@@ -51,8 +75,9 @@ class SongPage {
         const params = new URLSearchParams(location.search);
         const requested = this.details.releases.get(Number(params.get('patch')));
         const fallback = this.details.available.find(item => item.version === preferred) ?? this.details.available[0];
-        this.allCharts = params.get('scope') === 'all';
+        this.allCharts = view?.allCharts ?? (params.get('scope') === 'all');
         this.select((requested ?? fallback)?.version ?? preferred, params.get('tab'), Number(params.get('chart')));
+        if (view) this.restoreView(view);
         byId('song-title').focus({preventScroll: true});
     }
 
@@ -60,7 +85,8 @@ class SongPage {
         const details = this.details;
         details.select(version);
         this.setPickers(version);
-        document.title = `${details.song?.title ?? details.source.title} · ${details.current.mix.name} · PIUDB`;
+        const title = details.song?.title ?? details.source.title;
+        document.title = `${title} · ${details.current.mix.name} · PIUDB`;
         this.overview.innerHTML = SongPresets.overview(details);
         byId('chart-count').textContent = details.song?.charts.length ?? 0;
         const selected = details.charts.find(row => row.chart.id === chartId);
@@ -174,6 +200,7 @@ class SongPage {
         if (this.tab !== 'charts') url.searchParams.set('tab', this.tab);
         if (this.tab === 'charts' && this.allCharts) url.searchParams.set('scope', 'all');
         history.replaceState(history.state, '', url);
+        this.onChange(this.details.source.id, this.details.song?.title ?? this.details.source.title);
         byId('share-url').hidden = true;
         byId('share-song').querySelector('span').textContent = 'Copy link';
     }

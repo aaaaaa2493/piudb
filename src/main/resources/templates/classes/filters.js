@@ -4,6 +4,7 @@ class SearchFilters {
     form = byId('filter-form');
     query = byId('query');
     dialog = byId('filter-dialog');
+    compact = matchMedia('(max-width: 860px)');
 
     constructor(update) {
         this.update = update;
@@ -26,8 +27,10 @@ class SearchFilters {
             update();
         });
 
+        this.placeResultType();
         byId('open-filters').addEventListener('click', () => {
             this.dialog.append(this.form);
+            this.placeResultType();
             this.dialog.showModal();
             byId('open-filters').setAttribute('aria-expanded', 'true');
         });
@@ -36,9 +39,22 @@ class SearchFilters {
         }
         this.dialog.addEventListener('close', () => {
             byId('filters').append(this.form);
+            this.placeResultType();
             byId('open-filters').setAttribute('aria-expanded', 'false');
         });
-        matchMedia('(max-width: 860px)').addEventListener('change', () => this.dialog.close());
+        this.compact.addEventListener('change', () => {
+            this.dialog.close();
+            this.placeResultType();
+        });
+    }
+
+    placeResultType() {
+        const switcher = byId('result-type');
+        if (this.compact.matches && !this.dialog.contains(this.form)) {
+            byId('heading').after(switcher);
+        } else {
+            this.form.querySelector('.filter-title').after(switcher);
+        }
     }
 
     clear(input) {

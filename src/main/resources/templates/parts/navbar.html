@@ -4,13 +4,17 @@
             <img src="/img/logo.svg" alt="" width="34" height="34">
             <span>PIU<b>DB</b></span>
         </a>
-        <nav aria-label="Library" id="sections">
-            <button type="button" data-section="songs" aria-pressed="true" disabled>
-                <i data-icon="disc"></i>Songs
-            </button>
-            <button type="button" data-section="charts" aria-pressed="false" disabled>
-                <i data-icon="steps"></i>Charts
-            </button>
+        <nav aria-label="Main">
+            <a id="nav-search" href="/"><i data-icon="search"></i>Search</a>
+            <div class="song-tabs" id="open-songs" hidden>
+                <button type="button" class="icon-button" id="tabs-left" aria-label="Scroll songs left" hidden>
+                    <i data-icon="chevron"></i>
+                </button>
+                <div id="song-strip"></div>
+                <button type="button" class="icon-button" id="tabs-right" aria-label="Scroll songs right" hidden>
+                    <i data-icon="chevron"></i>
+                </button>
+            </div>
         </nav>
         <div class="version-picker">
             <span id="offline" role="status" hidden>Offline</span>

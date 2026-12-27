@@ -7,6 +7,13 @@ class SongPresets {
         EXISTS: 'Available', REVIVE: 'Revived', CROSS: 'Crossed over',
     };
 
+    static tab(id) {
+        return `<div class="song-tab" data-song="${id}">
+                    <a>${Icons.svg('disc')}${Icons.svg('pin')}<span></span></a>
+                    <button class="icon-button" type="button">${Icons.svg('close')}</button>
+                </div>`;
+    }
+
     static releaseName({mix, version}) {
         return mix.name + (version.name === 'default' ? '' : ` ${version.name}`);
     }

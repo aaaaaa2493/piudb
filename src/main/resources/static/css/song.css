@@ -20,8 +20,9 @@
     text-decoration: none;
 }
 #back-library:hover { color: var(--text); }
-#share-song { height: 35px; padding: 0 12px; font-size: 12px; }
-#share-song .icon { width: 16px; height: 16px; }
+.song-toolbar .secondary { height: 35px; padding: 0 12px; font-size: 12px; }
+.song-toolbar .icon { width: 16px; height: 16px; }
+#pin-song[aria-pressed=true] { color: var(--accent); background: #30362e; border-color: #47543d; }
 #share-url { width: min(320px, 100%); background: var(--panel); padding: 8px; border-radius: 6px; }
 
 /* Song summary */
@@ -209,7 +210,8 @@
     .chart-heading, .detail-chart { grid-template-columns: 135px 1fr 1fr 1fr 18px; gap: 10px; padding-inline: 13px; }
 }
 @media (max-width: 700px) {
-    .song-toolbar { padding-block: 14px; flex-wrap: wrap; }
+    .song-toolbar { padding-block: 14px; flex-wrap: wrap; gap: 8px; }
+    .song-toolbar .secondary { padding-inline: 9px; gap: 6px; }
     #share-url { order: 1; width: 100%; }
     .song-hero { display: block; }
     .detail-cover { width: 100%; margin: 0 auto 18px; }
@@ -243,4 +245,7 @@
     .mix-releases h3 { margin-block: 4px; }
     .history-event { grid-template-columns: 78px minmax(0, 1fr); gap: 4px; }
     .history-event .artwork { width: 40px; }
+}
+@media (max-width: 350px) {
+    #share-song span { position: absolute; clip-path: inset(50%); }
 }

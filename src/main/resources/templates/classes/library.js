@@ -26,7 +26,9 @@ class Library {
 
     constructor(catalog) {
         this.catalog = catalog;
-        this.songPage = new SongPage(catalog, version => this.setPickers(version));
+        this.tabs = new SongTabs(catalog, tab => this.switchTab(tab));
+        this.songPage = new SongPage(catalog, version => this.setPickers(version),
+            (id, title) => this.tabs.update(id, title));
         this.mixSelect.innerHTML = HtmlPresets.options(catalog.mixes, mix => mix.id, mix => mix.name);
         this.mixSelect.disabled = false;
         let saved;
@@ -41,19 +43,15 @@ class Library {
         });
         history.scrollRestoration = 'manual';
         window.addEventListener('popstate', () => this.route());
-        byId('back-library').addEventListener('click', event => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            this.back();
-        });
+        window.addEventListener('pagehide', () => this.rememberTab());
+        this.bindNavigation();
         byId('sort').addEventListener('change', () => this.update());
-        for (const button of byId('sections').children) {
-            button.disabled = false;
+        const switcher = byId('result-type');
+        for (const button of switcher.children) {
             button.addEventListener('click', () => {
-                if (this.songPage.active) this.back();
                 if (this.section === button.dataset.section) return;
                 this.section = button.dataset.section;
-                for (const tab of byId('sections').children) tab.setAttribute('aria-pressed', String(tab === button));
+                for (const option of switcher.children) option.setAttribute('aria-pressed', String(option === button));
                 this.update();
             });
         }
@@ -79,13 +77,57 @@ class Library {
         this.route();
     }
 
+    bindNavigation() {
+        const onLink = (id, navigate) => {
+            byId(id).addEventListener('click', event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                navigate();
+            });
+        };
+        onLink('back-library', () => this.back());
+        onLink('nav-search', () => {
+            if (!this.songPage.active) {
+                this.filters.query.focus();
+                return;
+            }
+            history.pushState(null, '', '/');
+            this.route();
+        });
+    }
+
     openSong({song, chart, charts}) {
-        this.libraryScroll = window.scrollY;
-        this.returnFocus = document.activeElement;
         const matches = charts.length < song.charts.length ? charts.map(item => item.id) : [];
-        history.pushState({fromLibrary: true, patch: this.version.id, matches}, '',
-            Fmt.songUrl(song.id, this.version.id, chart?.id));
+        const tab = this.tabs.items.get(song.id);
+        const params = new URLSearchParams(tab?.query);
+        const reuse = tab && !chart && Number(params.get('patch')) === this.version.id;
+        const url = reuse ? `/songs/${song.id}${tab.query}` : Fmt.songUrl(song.id, this.version.id, chart?.id);
+        this.visitSong(url, {patch: this.version.id, matches});
+    }
+
+    switchTab(tab) {
+        if (!tab) {
+            history.replaceState(null, '', '/');
+            this.route();
+            return;
+        }
+        this.visitSong(`/songs/${tab.id}${tab.query}`, {patch: tab.patch, matches: tab.matches});
+    }
+
+    visitSong(url, state) {
+        if (this.songPage.active) {
+            // Switching songs keeps Back to results one step away.
+            history.replaceState({...state, fromLibrary: history.state?.fromLibrary}, '', url);
+        } else {
+            this.libraryScroll = window.scrollY;
+            this.returnFocus = document.activeElement;
+            history.pushState({...state, fromLibrary: true}, '', url);
+        }
         this.route();
+    }
+
+    rememberTab() {
+        if (this.songPage.active) this.tabs.remember(this.songPage.viewState());
     }
 
     back() {
@@ -98,12 +140,18 @@ class Library {
     }
 
     route() {
+        this.rememberTab();
         const song = location.pathname.match(/^\/songs\/(\d+)$/);
-        byId('library').hidden = !!song;
         if (song) {
-            this.songPage.open(Number(song[1]), this.version, this.section);
+            const id = Number(song[1]);
+            const tab = this.tabs.items.get(id);
+            byId('library').hidden = true;
+            this.songPage.open(id, this.version, tab?.query === location.search ? tab.view : null);
+            if (!this.songPage.details) this.tabs.activate(null);
         } else {
             this.songPage.close();
+            this.tabs.activate(null);
+            byId('library').hidden = false;
             document.title = this.libraryTitle;
             this.setPickers(this.version);
             window.scrollTo(0, this.libraryScroll);
