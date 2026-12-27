@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{parts/head :: head('PIUDB · Pump It Up Database')}"></head>
+<body>
+<header th:replace="~{parts/navbar}"></header>
+<main class="container">
+    <div id="loading" role="status">Loading the song database…</div>
+    <div id="library" hidden>
+        <aside th:replace="~{parts/search/filters}"></aside>
+        <section th:replace="~{parts/search/results}"></section>
+    </div>
+</main>
+<dialog id="filter-dialog" aria-label="Filters"></dialog>
+<dialog th:replace="~{parts/modal/song}"></dialog>
+<th:block th:replace="~{parts/scripts}"></th:block>
+</body>
+</html>

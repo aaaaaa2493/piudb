@@ -1,1 +1,49 @@
-# piudb
+# PIUDB
+
+Pump It Up song and chart browser. The browser downloads one catalog with all mixes and patches. Searching, filtering, sorting and switching patches run locally.
+
+## Run locally
+
+Use Java 25 and Gradle 9. Download the [latest PumpOut SQLite release](https://github.com/aaaaaa2493/pumpout-db-updates/releases/latest) and save it as `db/pumpout.db` in the project root. Copy the optional `artwork/` directory alongside `db/`. Run `./gradlew bootRun` (or `gradle bootRun` if the wrapper is unavailable), then open `http://localhost:8080`.
+
+Running `PiudbApplication` from the IDE or `bootRun` in the project root defaults to the `dev` profile. Save changes in `src/main/resources/templates` (HTML and JavaScript) or `src/main/resources/static` (CSS and assets) and refresh the browser. The page and static files bypass caching, and the offline service worker is disabled. The catalog and song covers keep their own cache policies. The packaged JAR uses the normal production behavior by default.
+
+## Deploy
+
+Build with `./gradlew bootJar`. The database and artwork stay outside Git and the JAR. Copy `build/libs/piudb-0.0.1-SNAPSHOT.jar` to the server as `piudb.jar` and upload the data separately:
+
+```text
+piudb/
+    piudb.jar
+    db/pumpout.db
+    artwork/
+        card/
+        card_big/
+```
+
+Run `java -jar piudb.jar` from that directory. The default paths are relative to the working directory. To store data elsewhere, set these environment variables:
+
+| Variable | Contents |
+| --- | --- |
+| `PIUDB_DATABASE` | Required SQLite file. Defaults to `./db/pumpout.db`. |
+| `PIUDB_ARTWORK` | Optional cover directory. Defaults to `./artwork`. |
+
+## Cover artwork
+
+Copy `card/` and `card_big/` from `2493.ru-sources/src/main/resources/static/img/` directly into `artwork/`. Keep all directory and file names unchanged. The server reads covers on request, so updates require no restart. Browsers can cache a cover for up to 24 hours.
+
+| Directory | Contents |
+| --- | --- |
+| `artwork/card/` | Thumbnails named as in the catalog. |
+| `artwork/card_big/` | Default large covers with the same filenames. |
+| `artwork/card_big/XX/`, `artwork/card_big/Phoenix/`, `artwork/card_big/Phoenix 2/` | Widescreen variants. |
+
+PIUDB adds available large covers to the in-memory catalog without modifying SQLite. The browser selects the thumbnail from the original card history, then picks the nearest widescreen variant on the selected patch's branch. It falls back to `card_big/` and then `card/`. The `legacy/` directory is ignored, as on 2493.ru.
+
+Adding or removing cover filenames updates the catalog on the next page load. Replacing an image at the same path uses the normal browser image cache.
+
+## Update the catalog
+
+Replace `db/pumpout.db` and restart the application. At startup, PIUDB opens the database read-only, prepares `/api/catalog` and closes the SQLite connection. The game patch selected in the browser is independent of the database release.
+
+The client checks the catalog ETag on page load. An unchanged catalog returns `304`. On HTTPS or localhost the browser can reopen the page and the last downloaded catalog offline. Covers load on demand and use the browser's HTTP cache.

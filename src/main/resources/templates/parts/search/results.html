@@ -1,0 +1,45 @@
+<section class="library-main" aria-labelledby="heading">
+    <div class="library-top">
+        <div>
+            <h1 id="heading">Song library</h1>
+            <div id="counts" class="muted" role="status"></div>
+        </div>
+        <button id="random" class="primary" type="button">
+            <i data-icon="shuffle"></i><span>Random song</span>
+        </button>
+        <div class="view-switch" id="views" role="group" aria-label="Display mode">
+            <button type="button" class="icon-button" data-view="grid" aria-pressed="true" aria-label="Grid view">
+                <i data-icon="grid"></i>
+            </button>
+            <button type="button" class="icon-button" data-view="list" aria-pressed="false" aria-label="List view">
+                <i data-icon="list"></i>
+            </button>
+        </div>
+    </div>
+    <div class="search-bar">
+        <label class="search">
+            <i data-icon="search"></i>
+            <input id="query" type="search" aria-label="Search songs and charts" autocomplete="off"
+                   placeholder="Search songs, artists, stepmakers…">
+            <kbd>/</kbd>
+        </label>
+        <label class="picker sort">
+            <i data-icon="sort"></i>
+            <select id="sort" aria-label="Sort results">
+                <option value="recent">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="title">Title A–Z</option>
+                <option value="artist">Artist A–Z</option>
+                <option value="bpm">Highest BPM</option>
+                <option value="level">Highest level</option>
+            </select>
+            <i data-icon="chevron"></i>
+        </label>
+        <button type="button" id="open-filters" class="mobile secondary" aria-controls="filters" aria-expanded="false">
+            <i data-icon="sliders"></i>Filters<span id="filter-count" hidden></span>
+        </button>
+    </div>
+    <div id="active-filters"></div>
+    <div id="results"></div>
+    <button id="more" class="secondary" type="button" hidden>Load more</button>
+</section>

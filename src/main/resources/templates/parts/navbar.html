@@ -1,0 +1,28 @@
+<header class="navbar">
+    <div class="container">
+        <a href="/" class="brand" aria-label="PIUDB home">
+            <img src="/img/logo.svg" alt="" width="34" height="34">
+            <span>PIU<b>DB</b></span>
+        </a>
+        <nav aria-label="Library" id="sections">
+            <button type="button" data-section="songs" aria-pressed="true" disabled>
+                <i data-icon="disc"></i>Songs
+            </button>
+            <button type="button" data-section="charts" aria-pressed="false" disabled>
+                <i data-icon="steps"></i>Charts
+            </button>
+        </nav>
+        <div class="version-picker">
+            <span id="offline" role="status" hidden>Offline</span>
+            <label class="picker mix">
+                <i data-icon="layers"></i>
+                <select id="mix" aria-label="Game mix" disabled></select>
+                <i data-icon="chevron"></i>
+            </label>
+            <label class="picker patch">
+                <select id="patch" aria-label="Game patch" disabled></select>
+                <i data-icon="chevron"></i>
+            </label>
+        </div>
+    </div>
+</header>

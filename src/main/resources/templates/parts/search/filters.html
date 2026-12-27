@@ -1,0 +1,57 @@
+<aside id="filters" aria-label="Filters">
+    <form id="filter-form" autocomplete="off">
+        <div class="filter-title">
+            <i data-icon="sliders"></i>
+            <h2>Filters</h2>
+            <button type="reset" class="reset" disabled><i data-icon="reset"></i>Reset</button>
+            <button type="button" class="mobile icon-button" id="close-filters" aria-label="Close filters">
+                <i data-icon="close"></i>
+            </button>
+        </div>
+        <fieldset>
+            <legend>Play mode</legend>
+            <div class="mode-options" id="mode-options"></div>
+        </fieldset>
+        <fieldset>
+            <legend>Level</legend>
+            <div class="level-options" id="level-options"></div>
+        </fieldset>
+        <fieldset>
+            <legend>BPM</legend>
+            <div class="range">
+                <input type="number" id="min-bpm" min="0" step="any" placeholder="Min" aria-label="Minimum BPM">
+                <span>–</span>
+                <input type="number" id="max-bpm" min="0" step="any" placeholder="Max" aria-label="Maximum BPM">
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>Category</legend>
+            <div class="checks" id="categories"></div>
+        </fieldset>
+        <fieldset>
+            <legend>Song type</legend>
+            <div class="checks" id="cuts"></div>
+        </fieldset>
+        <fieldset>
+            <legend>Stepmaker</legend>
+            <label class="picker">
+                <select id="stepmaker" aria-label="Stepmaker"></select>
+                <i data-icon="chevron"></i>
+            </label>
+        </fieldset>
+        <fieldset>
+            <legend>Label</legend>
+            <label class="picker">
+                <select id="label" aria-label="Label"></select>
+                <i data-icon="chevron"></i>
+            </label>
+        </fieldset>
+        <label class="check">
+            <input id="new-charts" type="checkbox">
+            New charts in this patch
+        </label>
+        <div class="mobile filter-footer">
+            <button id="show-results" class="primary" type="button">Show results</button>
+        </div>
+    </form>
+</aside>

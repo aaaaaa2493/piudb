@@ -1,0 +1,132 @@
+"use strict";
+
+class SearchFilters {
+    form = byId('filter-form');
+    query = byId('query');
+    dialog = byId('filter-dialog');
+
+    constructor(update) {
+        this.update = update;
+        this.query.addEventListener('input', update);
+        this.form.addEventListener('input', update);
+        this.form.addEventListener('submit', event => {
+            event.preventDefault();
+            this.dialog.close();
+        });
+        this.form.addEventListener('reset', event => {
+            event.preventDefault();
+            this.query.value = '';
+            for (const input of this.controls()) this.clear(input);
+            update();
+        });
+        byId('active-filters').addEventListener('click', event => {
+            const chip = event.target.closest('[data-remove]');
+            if (!chip) return;
+            this.clear(this.controls()[chip.dataset.remove]);
+            update();
+        });
+
+        byId('open-filters').addEventListener('click', () => {
+            this.dialog.append(this.form);
+            this.dialog.showModal();
+            byId('open-filters').setAttribute('aria-expanded', 'true');
+        });
+        for (const id of ['show-results', 'close-filters']) {
+            byId(id).addEventListener('click', () => this.dialog.close());
+        }
+        this.dialog.addEventListener('close', () => {
+            byId('filters').append(this.form);
+            byId('open-filters').setAttribute('aria-expanded', 'false');
+        });
+        matchMedia('(max-width: 860px)').addEventListener('change', () => this.dialog.close());
+    }
+
+    clear(input) {
+        if (input.type === 'checkbox') input.checked = false;
+        else input.value = '';
+    }
+
+    controls() {
+        return [...this.form.querySelectorAll('input, select')].filter(input =>
+            input.type === 'checkbox' ? input.checked : input.value !== '');
+    }
+
+    read() {
+        const values = new FormData(this.form);
+        return {
+            query: this.query.value,
+            modes: new Set(values.getAll('mode')),
+            levels: new Set(values.getAll('level')),
+            categories: new Set(values.getAll('category')),
+            cuts: new Set(values.getAll('cut')),
+            minBpm: byId('min-bpm').value ? byId('min-bpm').valueAsNumber : null,
+            maxBpm: byId('max-bpm').value ? byId('max-bpm').valueAsNumber : null,
+            stepmaker: byId('stepmaker').value,
+            label: byId('label').value,
+            newCharts: byId('new-charts').checked,
+        };
+    }
+
+    showActive() {
+        const controls = this.controls();
+        byId('active-filters').innerHTML = controls.map((input, index) => {
+            let label = input.value;
+            if (input.id === 'min-bpm') label = `BPM ≥ ${label}`;
+            if (input.id === 'max-bpm') label = `BPM ≤ ${label}`;
+            if (input.id === 'new-charts') label = 'New charts';
+            if (input.name === 'level') label = `Lv. ${label}`;
+            if (input.name === 'mode') label = input.closest('label').title;
+            return HtmlPresets.chip(index, label);
+        }).join('');
+        this.form.querySelector('.reset').disabled = !controls.length && !this.query.value;
+        byId('filter-count').hidden = !controls.length;
+        byId('filter-count').textContent = controls.length;
+    }
+
+    setOptions(songs, modes) {
+        const previous = new FormData(this.form);
+        const charts = songs.flatMap(song => song.charts);
+        const modeCodes = new Set(charts.map(chart => chart.mode));
+        const names = modes.filter(mode => modeCodes.has(mode.code));
+        if (modeCodes.has('?')) names.push({code: '?', name: 'Unknown'});
+        byId('mode-options').innerHTML = names.map(({code, name}) =>
+            `<label class="mode" data-mode="${Fmt.escape(code)}" title="${Fmt.escape(name)}">
+                <input type="checkbox" name="mode" value="${Fmt.escape(code)}">
+                <b>${Fmt.escape(Fmt.mode(code))}</b>${Fmt.escape(name.replace(' Performance', ' Perf.'))}
+            </label>`).join('');
+        const levels = new Set(charts.map(chart => Fmt.level(chart.level)));
+        byId('level-options').innerHTML = [...levels].sort().map(level =>
+            HtmlPresets.checkbox('level', level, level === '??' ? level : Number(level), 'level')
+        ).join('');
+        this.setChecks('categories', 'category', songs);
+        this.setChecks('cuts', 'cut', songs);
+        this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));
+        this.setSelect('label', 'All labels', [...songs, ...charts].flatMap(item => item.labels));
+
+        // Keep only selections that exist in the new patch.
+        for (const input of this.form.querySelectorAll('input[name]')) {
+            input.checked = previous.getAll(input.name).includes(input.value);
+        }
+    }
+
+    setChecks(id, name, songs) {
+        const counts = new Map();
+        for (const song of songs) {
+            if (song[name]) counts.set(song[name], (counts.get(song[name]) ?? 0) + 1);
+        }
+        byId(id).innerHTML = [...counts].sort((a, b) => b[1] - a[1]).map(([value, count]) =>
+            HtmlPresets.checkbox(name, value, `${Fmt.escape(value)}<small>${count}</small>`)
+        ).join('');
+        byId(id).parentElement.hidden = counts.size === 0;
+    }
+
+    setSelect(id, placeholder, values) {
+        const select = byId(id);
+        const previous = select.value;
+        const options = [...new Set(values)].sort(CatalogSearch.collator.compare);
+        select.innerHTML = `<option value="">${placeholder}</option>`
+            + HtmlPresets.options(options, value => value, value => value);
+        if (options.includes(previous)) select.value = previous;
+        select.closest('fieldset').hidden = !options.length;
+    }
+}

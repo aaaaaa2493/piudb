@@ -1,0 +1,30 @@
+"use strict";
+
+class Icons {
+    static paths = {
+        disc: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM6 10a6 6 0 0 1 4-4m8 8a6 6 0 0 1-4 4',
+        steps: 'M3 9V3h6M3 3l7 7m11-1V3h-6m6 0-7 7M3 15v6h6m-6 0 7-7m11 1v6h-6m6 0-7-7',
+        layers: 'm12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5',
+        chevron: 'm6 9 6 6 6-6',
+        sliders: 'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8M7 4v4m10 2v4m-8 2v4',
+        reset: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+        close: 'M6 6l12 12M18 6 6 18',
+        shuffle: 'M3 6h2c6 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3',
+        grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+        list: 'M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2',
+        search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5 5',
+        sort: 'M3 5h13M3 10h10M3 15h6m9-6v11m-4-4 4 4 4-4',
+        pulse: 'M2 12h5l3-9 4 18 3-9h5',
+    };
+
+    static svg(name) {
+        return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="${this.paths[name]}"></path>
+                </svg>`;
+    }
+
+    static init() {
+        document.querySelectorAll('[data-icon]').forEach(icon => icon.outerHTML = this.svg(icon.dataset.icon));
+    }
+}

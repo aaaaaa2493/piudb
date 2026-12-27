@@ -1,0 +1,139 @@
+'use strict';
+
+class Catalog {
+    #songs;
+    #parents;
+    #modeOrder;
+
+    constructor(data) {
+        this.mixes = data.mixes;
+        this.versions = data.versions;
+        this.modes = data.modes;
+        this.#songs = data.songs;
+        this.#parents = new Map(this.versions.map(v => [v.id, v.parentId]));
+        this.#modeOrder = new Map(this.modes.map((mode, index) => [mode.code, index]));
+    }
+
+    versionsFor(mixId) {
+        return this.versions.filter(version => version.mixId === mixId);
+    }
+
+    songsAt(versionId) {
+        const patch = new CatalogPatch(versionId, this.#parents, this.#modeOrder);
+        return patch.visible(this.#songs, Song);
+    }
+
+    static credits(people) {
+        return people.map(({name, prefix}, index) => {
+            if (prefix) return `${index ? ' ' : ''}${prefix} ${name}`;
+            return index ? `, ${name}` : name;
+        }).join('');
+    }
+}
+
+class CatalogPatch {
+    #distance = new Map();
+
+    constructor(versionId, parents, modeOrder) {
+        this.modeOrder = modeOrder;
+        // Only the selected patch and its ancestors can supply values.
+        while (parents.has(versionId) && !this.#distance.has(versionId)) {
+            this.#distance.set(versionId, this.#distance.size);
+            versionId = parents.get(versionId);
+        }
+    }
+
+    #distanceTo(row) {
+        return this.#distance.get(row?.versionId) ?? Infinity;
+    }
+
+    latest(rows) {
+        let latest;
+        for (const row of rows) {
+            if (this.#distanceTo(row) < this.#distanceTo(latest)) latest = row;
+        }
+        return latest;
+    }
+
+    latestBy(rows, key) {
+        const latest = new Map();
+        for (const row of rows) {
+            if (this.#distanceTo(row) < this.#distanceTo(latest.get(row[key]))) {
+                latest.set(row[key], row);
+            }
+        }
+        return latest;
+    }
+
+    tags(rows) {
+        const latest = this.latestBy(rows, 'name');
+        return Array.from(latest.values())
+            .filter(tag => tag.operation !== 'DELETE')
+            .map(tag => tag.name);
+    }
+
+    introduced(history) {
+        const last = this.latest(history);
+        if (!last || last.operation === 'DELETE') return null;
+
+        // A revival keeps the first appearance on this branch.
+        let first = last;
+        for (const change of history) {
+            if (change.operation === 'DELETE' || !this.#distance.has(change.versionId)) continue;
+            if (this.#distanceTo(change) > this.#distanceTo(first)) first = change;
+        }
+        return first.versionId;
+    }
+
+    visible(items, Type) {
+        const result = [];
+        for (const item of items) {
+            const introduced = this.introduced(item.history);
+            if (introduced !== null) result.push(new Type(item, this, introduced));
+        }
+        return result;
+    }
+}
+
+class Song {
+    constructor(song, patch, introduced) {
+        const titles = patch.latestBy(song.titles, 'language');
+        const bpm = patch.latest(song.bpms);
+        const card = song.cards.find(card => patch.introduced(card.history) !== null) ?? song.cards[0];
+        const cover = patch.latest(card?.covers ?? []);
+
+        this.id = song.id;
+        this.title = titles.get('en')?.text ?? song.title;
+        this.titles = Array.from(titles.values(), title => title.text);
+        this.artist = Catalog.credits(song.artists);
+        this.artists = song.artists.map(artist => artist.name);
+        this.cut = song.cut;
+        this.category = patch.latest(song.categories)?.name ?? '';
+        this.bpmMin = bpm?.min ?? null;
+        this.bpmMax = bpm?.max ?? null;
+        this.card = card?.file ?? null;
+        this.coverMixId = cover?.mixId ?? null;
+        this.hasLarge = !!cover || !!card?.hasLarge;
+        this.identifier = patch.tags(song.identifiers)[0] ?? '';
+        this.labels = patch.tags(song.labels);
+        this.introduced = introduced;
+        this.charts = patch.visible(song.charts, Chart);
+        const order = mode => patch.modeOrder.get(mode) ?? patch.modeOrder.size;
+        this.charts.sort((a, b) => order(a.mode) - order(b.mode)
+            || (a.level ?? Infinity) - (b.level ?? Infinity)
+            || a.id - b.id);
+    }
+}
+
+class Chart {
+    constructor(chart, patch, introduced) {
+        const rating = patch.latest(chart.ratings);
+        this.id = chart.id;
+        this.mode = rating?.mode ?? '?';
+        this.level = rating?.level ?? null;
+        this.stepmakers = chart.stepmakers.map(stepmaker => stepmaker.name);
+        this.stepmaker = Catalog.credits(chart.stepmakers);
+        this.labels = patch.tags(chart.labels);
+        this.introduced = introduced;
+    }
+}

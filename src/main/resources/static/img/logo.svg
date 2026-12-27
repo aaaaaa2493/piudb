@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="#c1fa72">
+    <path id="arrow" d="M3 3h14l-5 5 5 5-4 4-5-5-5 5z"/>
+    <use href="#arrow" transform="rotate(90 20 20)"/>
+    <use href="#arrow" transform="rotate(180 20 20)"/>
+    <use href="#arrow" transform="rotate(270 20 20)"/>
+    <path d="m20 16 4 4-4 4-4-4z"/>
+</svg>

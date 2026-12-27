@@ -1,0 +1,53 @@
+package ru.vt.piudb.controllers;
+
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import ru.vt.piudb.service.ArtworkService;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Optional;
+
+@Controller
+@RequestMapping("/img")
+public class ArtworkController {
+    private static final CacheControl CACHE = CacheControl.maxAge(Duration.ofDays(1)).cachePublic();
+
+    private final ArtworkService artwork;
+
+    public ArtworkController(ArtworkService artwork) {
+        this.artwork = artwork;
+    }
+
+    @GetMapping("/card/{filename}")
+    public ResponseEntity<Resource> card(@PathVariable String filename) throws IOException {
+        return image(artwork.thumbnail(filename));
+    }
+
+    @GetMapping({"/card_big/{filename}", "/card_big/{mixId:[0-9]{1,9}}/{filename}"})
+    public ResponseEntity<Resource> bigCard(@PathVariable(required = false) Integer mixId,
+                                             @PathVariable String filename) throws IOException {
+        return image(artwork.cover(mixId, filename));
+    }
+
+    private ResponseEntity<Resource> image(Optional<Path> file) throws IOException {
+        if (file.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        var path = file.get();
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CACHE)
+                .lastModified(Files.getLastModifiedTime(path).toMillis())
+                .body(new FileSystemResource(path));
+    }
+}

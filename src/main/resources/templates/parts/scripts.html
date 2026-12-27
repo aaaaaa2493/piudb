@@ -1,0 +1,35 @@
+<th:block>
+    <script th:insert="~{general/_icons.js}"></script>
+    <script th:insert="~{general/_util.js}"></script>
+    <script th:insert="~{classes/catalog_store.js}"></script>
+    <script th:insert="~{classes/catalog.js}"></script>
+    <script th:insert="~{classes/search.js}"></script>
+    <script th:insert="~{classes/filters.js}"></script>
+    <script th:insert="~{classes/song_dialog.js}"></script>
+    <script th:insert="~{classes/results.js}"></script>
+    <script th:insert="~{classes/library.js}"></script>
+    <script th:inline="javascript">
+        try {
+            if ([[${development}]]) {
+                // A previous run of the packaged app may still control this origin.
+                navigator.serviceWorker?.getRegistration('/').then(registration => {
+                    if (registration?.active?.scriptURL === new URL('/sw.js', location.origin).href) {
+                        return registration.unregister();
+                    }
+                }).catch(() => {});
+                // The old worker can finish caching this page's assets until the load event.
+                window.addEventListener('load', () => {
+                    window.caches?.delete('piudb-shell').catch(() => {});
+                }, {once: true});
+            } else {
+                navigator.serviceWorker?.register('/sw.js').catch(() => {});
+            }
+        } catch {
+            // Browser privacy settings can block service workers and storage.
+        }
+    </script>
+    <script>
+        Icons.init();
+        Library.start();
+    </script>
+</th:block>
