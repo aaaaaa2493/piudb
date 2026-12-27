@@ -2,6 +2,8 @@
 
 Pump It Up song and chart browser. The browser downloads one catalog with all mixes and patches. Searching, filtering, sorting and switching patches run locally.
 
+Open a song to see its charts, available patches, change history and cover artwork. Select a level to open the chart's appearance, difficulty and label history. **Copy link** preserves the song, patch and selected chart or tab, e.g. `/songs/872?patch=176&chart=6601`. Back or Escape returns to the library with its previous filters and scroll position.
+
 ## Run locally
 
 Use Java 25 and Gradle 9. Download the [latest PumpOut SQLite release](https://github.com/aaaaaa2493/pumpout-db-updates/releases/latest) and save it as `db/pumpout.db` in the project root. Copy the optional `artwork/` directory alongside `db/`. Run `./gradlew bootRun` (or `gradle bootRun` if the wrapper is unavailable), then open `http://localhost:8080`.

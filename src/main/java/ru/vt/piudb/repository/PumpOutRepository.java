@@ -51,7 +51,8 @@ public class PumpOutRepository {
                 JOIN artist USING (artistId) ORDER BY songId, sortOrder
                 """, PumpOutRepository::credit);
         var history = group(db, """
-                SELECT songId, versionId, internalTitle FROM songVersion JOIN operation USING (operationId)
+                SELECT songId, versionId, o.internalTitle, v.internalDescription
+                FROM songVersion v JOIN operation o USING (operationId)
                 """, PumpOutRepository::change);
         var titles = group(db, """
                 SELECT v.songId, v.versionId, l.code, t.title
@@ -68,7 +69,8 @@ public class PumpOutRepository {
                 JOIN category c USING (categoryId)
                 """, r -> new Category(r.getInt("versionId"), r.getString("internalTitle")));
         var cardHistory = group(db, """
-                SELECT songCardId, versionId, internalTitle FROM songCardVersion JOIN operation USING (operationId)
+                SELECT songCardId, versionId, o.internalTitle, v.internalDescription
+                FROM songCardVersion v JOIN operation o USING (operationId)
                 """, PumpOutRepository::change);
         var cards = group(db, """
                 SELECT songId, songCardId, path FROM songCard ORDER BY sortOrder, songCardId
@@ -102,7 +104,8 @@ public class PumpOutRepository {
                 JOIN stepmaker USING (stepmakerId) ORDER BY chartId, sortOrder
                 """, PumpOutRepository::credit);
         var history = group(db, """
-                SELECT chartId, versionId, internalTitle FROM chartVersion JOIN operation USING (operationId)
+                SELECT chartId, versionId, o.internalTitle, v.internalDescription
+                FROM chartVersion v JOIN operation o USING (operationId)
                 """, PumpOutRepository::change);
         var ratings = group(db, """
                 SELECT v.chartId, v.versionId, m.internalAbbreviation, d.value
@@ -126,7 +129,7 @@ public class PumpOutRepository {
     }
 
     private static Change change(ResultSet row) throws SQLException {
-        return new Change(row.getInt("versionId"), row.getString("internalTitle"));
+        return new Change(row.getInt("versionId"), row.getString("internalTitle"), row.getString("internalDescription"));
     }
 
     private static Tag tag(ResultSet row) throws SQLException {

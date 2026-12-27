@@ -1,0 +1,23 @@
+<article id="song-page" aria-labelledby="song-title" hidden>
+    <div class="song-toolbar">
+        <a href="/" id="back-library"><i data-icon="back"></i><span>Back to songs</span></a>
+        <input id="share-url" aria-label="Link to this page" readonly hidden>
+        <button type="button" class="secondary" id="share-song">
+            <i data-icon="link"></i><span aria-live="polite">Copy link</span>
+        </button>
+    </div>
+    <div id="song-overview"></div>
+    <nav id="song-tabs" aria-label="Song details">
+        <button type="button" data-tab="charts"><i data-icon="steps"></i>Charts <span id="chart-count"></span></button>
+        <button type="button" data-tab="versions"><i data-icon="layers"></i>Versions</button>
+        <button type="button" data-tab="history"><i data-icon="history"></i>History</button>
+        <button type="button" data-tab="artwork"><i data-icon="image"></i>Artwork</button>
+    </nav>
+    <section id="song-content"></section>
+    <dialog id="art-preview" aria-label="Cover artwork">
+        <form method="dialog">
+            <button type="submit" class="icon-button" aria-label="Close preview"><i data-icon="close"></i></button>
+        </form>
+        <img alt="">
+    </dialog>
+</article>

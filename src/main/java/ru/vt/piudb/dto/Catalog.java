@@ -1,5 +1,7 @@
 package ru.vt.piudb.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.List;
 
 public record Catalog(List<Mix> mixes, List<Version> versions, List<Mode> modes, List<Song> songs) {
@@ -23,7 +25,8 @@ public record Catalog(List<Mix> mixes, List<Version> versions, List<Mode> modes,
 
     public record Credit(String name, String prefix) {}
 
-    public record Change(int versionId, String operation) {}
+    public record Change(int versionId, String operation,
+                         @JsonInclude(JsonInclude.Include.NON_EMPTY) String description) {}
 
     public record Title(int versionId, String language, String text) {}
 

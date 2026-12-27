@@ -18,9 +18,16 @@ class Catalog {
         return this.versions.filter(version => version.mixId === mixId);
     }
 
+    song(id) {
+        return this.#songs.find(song => song.id === id);
+    }
+
+    patch(versionId) {
+        return new CatalogPatch(versionId, this.#parents, this.#modeOrder);
+    }
+
     songsAt(versionId) {
-        const patch = new CatalogPatch(versionId, this.#parents, this.#modeOrder);
-        return patch.visible(this.#songs, Song);
+        return this.patch(versionId).visible(this.#songs, Song);
     }
 
     static credits(people) {
@@ -53,6 +60,11 @@ class CatalogPatch {
             if (this.#distanceTo(row) < this.#distanceTo(latest)) latest = row;
         }
         return latest;
+    }
+
+    onBranch(rows) {
+        return rows.filter(row => this.#distance.has(row.versionId))
+            .sort((a, b) => this.#distanceTo(a) - this.#distanceTo(b));
     }
 
     latestBy(rows, key) {

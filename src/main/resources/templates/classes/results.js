@@ -2,18 +2,19 @@
 
 class SearchResults {
     static BATCH_SIZE = 36;
-    dialog = new SongDialog();
     container = byId('results');
     matches = [];
     view = 'grid';
     displayed = 0;
 
-    constructor() {
+    constructor(open) {
         this.container.addEventListener('click', event => {
             const card = event.target.closest('[data-result]');
-            if (card) this.open(card.dataset.result);
+            if (!card || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            open(this.matches[card.dataset.result]);
         });
-        byId('random').addEventListener('click', () => this.open(Math.floor(Math.random() * this.matches.length)));
+        byId('random').addEventListener('click', () => open(this.matches[Math.floor(Math.random() * this.matches.length)]));
         byId('more').addEventListener('click', () => this.appendBatch());
         byId('views').addEventListener('click', event => {
             const button = event.target.closest('[data-view]');
@@ -26,15 +27,10 @@ class SearchResults {
         });
     }
 
-    open(index) {
-        this.dialog.open(this.matches[index], this.version, this.mix);
-    }
-
-    show(matches, section, version, mix) {
+    show(matches, section, version) {
         this.matches = matches;
         this.section = section;
         this.version = version;
-        this.mix = mix;
         const isSongs = section === 'songs';
         const songs = isSongs ? matches.length : new Set(matches.map(item => item.song.id)).size;
         const charts = isSongs ? matches.reduce((count, item) => count + item.charts.length, 0) : matches.length;
@@ -62,8 +58,8 @@ class SearchResults {
         while (this.displayed < end) {
             const i = this.displayed++;
             html += this.container.classList.contains('grid')
-                ? HtmlPresets.songCard(this.matches[i], i)
-                : HtmlPresets.resultRow(this.matches[i], i);
+                ? HtmlPresets.songCard(this.matches[i], i, this.version.id)
+                : HtmlPresets.resultRow(this.matches[i], i, this.version.id);
         }
         this.container.insertAdjacentHTML('beforeend', html);
         byId('more').hidden = end === this.matches.length;

@@ -15,7 +15,7 @@ public class HomeController {
         development = environment.matchesProfiles("dev");
     }
 
-    @GetMapping("/")
+    @GetMapping({"/", "/songs/{songId:[0-9]+}"})
     public String home(Model model, HttpServletResponse response) {
         if (development) {
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");

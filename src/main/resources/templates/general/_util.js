@@ -27,6 +27,10 @@ class Fmt {
     static patch(version) {
         return version.name === 'default' ? 'Original' : version.name;
     }
+
+    static songUrl(id, patch, chart) {
+        return `/songs/${id}?patch=${patch}` + (chart ? `&chart=${chart}` : '');
+    }
 }
 
 class HtmlPresets {
@@ -49,13 +53,17 @@ class HtmlPresets {
                 </button>`;
     }
 
-    static artwork(song, large = false) {
+    static artworkUrl(song, large = false) {
         let path = 'card';
         if (large && song.hasLarge) {
             path = song.coverMixId == null ? 'card_big' : `card_big/${song.coverMixId}`;
         }
+        return `/img/${path}/${encodeURIComponent(song.card)}`;
+    }
+
+    static artwork(song, large = false) {
         const image = song.card
-            ? `<img src="/img/${path}/${encodeURIComponent(song.card)}" alt="" ${large ? '' : 'loading="lazy"'}>`
+            ? `<img src="${this.artworkUrl(song, large)}" alt="" ${large ? '' : 'loading="lazy"'}>`
             : '';
         return `<span class="artwork">${image}</span>`;
     }
@@ -81,21 +89,21 @@ class HtmlPresets {
         return `<span class="bpm">${Icons.svg('pulse')}${Fmt.bpm(song)} BPM</span>`;
     }
 
-    static songCard({song, charts}, index) {
-        return `<button type="button" class="song-card" data-result="${index}">
+    static songCard({song, charts}, index, patch) {
+        return `<a class="song-card" data-result="${index}" href="${Fmt.songUrl(song.id, patch)}">
                     <span class="cover">${this.artwork(song)}${this.bpm(song)}</span>
                     ${this.songInfo(song)}
                     ${this.ratings(charts)}
-                </button>`;
+                </a>`;
     }
 
-    static resultRow({song, charts, chart}, index) {
+    static resultRow({song, charts, chart}, index, patch) {
         const details = chart
             ? `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker || 'Unknown')}</span></span>`
             : this.ratings(charts);
-        return `<button type="button" class="result-row" data-result="${index}">
+        return `<a class="result-row" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
                     ${this.artwork(song)}${this.songInfo(song)}${details}${this.bpm(song)}
-                </button>`;
+                </a>`;
     }
 
     static emptyResults() {

@@ -1,6 +1,6 @@
 "use strict";
 
-const shell = ["/", "/css/style.css", "/img/logo.svg", "/fonts/inter.woff2",
+const shell = ["/", "/css/style.css", "/css/song.css", "/img/logo.svg", "/fonts/inter.woff2",
     "/fonts/space-grotesk.woff2", "/fonts/noto-sans-kr.woff2"];
 const cacheName = "piudb-shell";
 
@@ -14,8 +14,9 @@ self.addEventListener("install", event => {
 self.addEventListener("fetch", event => {
     const request = event.request;
     const url = new URL(request.url);
-    if (request.method === "GET" && url.origin === self.location.origin && shell.includes(url.pathname)) {
-        event.respondWith(load(request, url.pathname));
+    const path = /^\/songs\/\d+$/.test(url.pathname) ? "/" : url.pathname;
+    if (request.method === "GET" && url.origin === self.location.origin && shell.includes(path)) {
+        event.respondWith(load(request, path));
     }
 });
 
