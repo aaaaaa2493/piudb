@@ -61,6 +61,41 @@ class SongDetails {
         return mixes;
     }
 
+    availability(change, chart) {
+        const {versionId, operation} = change;
+        const item = chart ?? this.source;
+        const withSong = !!chart && this.source.history.some(row =>
+            row.versionId === versionId && row.operation === operation);
+        const songRemains = !!chart && operation === 'DELETE' && this.releases.get(versionId).introduced != null;
+        const unlocked = operation === 'EXISTS' && item.labels.some(row =>
+            row.versionId === versionId && row.name === 'UNLOCK REQUIRED' && row.operation === 'DELETE');
+        const gap = operation === 'REVIVE' ? this.returnGap(versionId, chart) : null;
+        return {...change, isChart: !!chart, withSong, songRemains, unlocked, gap};
+    }
+
+    returnGap(versionId, chart) {
+        // Only count whole mixes on this release's branch, excluding both endpoints.
+        const current = this.releases.get(versionId);
+        const skipped = new Set();
+        let previous = this.releases.get(current.version.parentId);
+        while (previous) {
+            if (previous.introduced != null && (!chart || previous.patch.introduced(chart.history) != null)) {
+                skipped.delete(previous.mix);
+                return {lastSeen: previous, mixes: skipped.size};
+            }
+            if (previous.mix !== current.mix) skipped.add(previous.mix);
+            previous = this.releases.get(previous.version.parentId);
+        }
+        return null;
+    }
+
+    ratingChange(rating, ratings) {
+        const {parentId} = this.releases.get(rating.versionId).version;
+        const previous = this.releases.get(parentId)?.patch.latest(ratings);
+        if (!previous || (previous.mode === rating.mode && previous.level === rating.level)) return rating;
+        return {...rating, previous};
+    }
+
     history(chart = null) {
         const groups = new Map();
         const add = (type, rows, card) => {
@@ -70,9 +105,9 @@ class SongDetails {
             }
         };
         const item = chart ?? this.source;
-        add('Appearance', item.history);
+        add('Appearance', item.history.map(row => this.availability(row, chart)));
         if (chart) {
-            add('Rating', chart.ratings);
+            add('Rating', chart.ratings.map(row => this.ratingChange(row, chart.ratings)));
         } else {
             add('Title', item.titles);
             add('BPM', item.bpms);

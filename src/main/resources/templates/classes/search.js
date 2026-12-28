@@ -19,8 +19,9 @@ class CatalogSearch {
     static chartText(chart) {
         const mode = Fmt.mode(chart.mode);
         const level = Fmt.level(chart.level);
-        const alias = mode === chart.mode ? '' : ` ${chart.mode}${level}`;
-        return this.normalize(`${chart.stepmaker} ${mode}${level}${alias}`);
+        const modes = mode === chart.mode ? [mode] : [mode, chart.mode];
+        const ratings = modes.map(code => level.length === 1 ? `${code}${level} ${code}0${level}` : `${code}${level}`);
+        return this.normalize(`${chart.stepmaker} ${ratings.join(' ')}`);
     }
 
     static normalize(text) {

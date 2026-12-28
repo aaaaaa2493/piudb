@@ -17,7 +17,7 @@ class Fmt {
     }
 
     static level(level) {
-        return level == null ? '??' : String(level).padStart(2, '0');
+        return level == null ? '??' : String(level);
     }
 
     static mode(code) {
@@ -69,9 +69,7 @@ class HtmlPresets {
     }
 
     static rating(chart) {
-        return `<span class="rating" data-mode="${Fmt.escape(chart.mode)}">
-                    <span>${Fmt.escape(Fmt.mode(chart.mode))}</span>${Fmt.level(chart.level)}
-                </span>`;
+        return `<span class="rating" data-mode="${Fmt.escape(chart.mode)}">${Fmt.escape(Fmt.mode(chart.mode))}${Fmt.level(chart.level)}</span>`;
     }
 
     static ratings(charts) {

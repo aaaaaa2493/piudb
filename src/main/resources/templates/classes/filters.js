@@ -110,10 +110,11 @@ class SearchFilters {
                 <input type="checkbox" name="mode" value="${Fmt.escape(code)}">
                 <b>${Fmt.escape(Fmt.mode(code))}</b>${Fmt.escape(name.replace(' Performance', ' Perf.'))}
             </label>`).join('');
-        const levels = new Set(charts.map(chart => Fmt.level(chart.level)));
-        byId('level-options').innerHTML = [...levels].sort().map(level =>
-            HtmlPresets.checkbox('level', level, level === '??' ? level : Number(level), 'level')
-        ).join('');
+        const levels = new Set(charts.map(chart => chart.level));
+        byId('level-options').innerHTML = [...levels]
+            .sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
+            .map(Fmt.level)
+            .map(level => HtmlPresets.checkbox('level', level, level, 'level')).join('');
         this.setChecks('categories', 'category', songs);
         this.setChecks('cuts', 'cut', songs);
         this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));

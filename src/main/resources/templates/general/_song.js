@@ -138,7 +138,7 @@ class SongPresets {
                     <label class="picker">
                         <select id="event-type" aria-label="History type">
                             <option value="">All events</option>
-                            ${HtmlPresets.options([...types].sort(), type => type, type => type)}
+                            ${HtmlPresets.options([...types].sort(), type => type, type => type === 'Appearance' ? 'Availability' : type)}
                         </select>${Icons.svg('chevron')}
                     </label>
                 </div>${this.timeline(details, groups)}`;
@@ -154,28 +154,77 @@ class SongPresets {
             </div>`).join('')}</div>`;
     }
 
+    static availability({operation, isChart, withSong, songRemains, unlocked, gap, description}) {
+        const subject = isChart ? 'Chart' : 'Song';
+        let icon, title, context;
+        switch (operation) {
+            case 'INSERT':
+                icon = 'added';
+                title = withSong ? 'Chart added with the song' : `${subject} added`;
+                break;
+            case 'DELETE':
+                icon = 'removed';
+                title = withSong ? 'Removed with the song' : `${subject} removed`;
+                if (songRemains) context = 'Song still available';
+                break;
+            case 'REVIVE':
+                icon = 'reset';
+                if (gap?.mixes) {
+                    title = gap.mixes === 1 ? 'Back after one mix' : `Back after ${gap.mixes} mixes`;
+                } else {
+                    title = withSong ? 'Returned with the song' : `${subject} returned`;
+                }
+                if (gap) context = `Last seen in ${this.releaseName(gap.lastSeen)}`;
+                break;
+            case 'CROSS':
+                icon = 'arrow';
+                title = withSong ? 'Crossed over with the song' : `${subject} crossed over`;
+                break;
+            case 'EXISTS':
+                icon = 'check';
+                title = unlocked ? 'Unlock requirement lifted' : `${subject} exists`;
+                break;
+            default:
+                icon = 'history';
+                title = operation === 'UPDATE' ? `${subject} updated` : operation;
+        }
+        const muted = operation === 'EXISTS' && !unlocked;
+        return `<div class="history-event${muted ? ' muted' : ''}" data-type="Appearance" data-operation="${Fmt.escape(operation)}">
+                    ${Icons.svg(icon)}
+                    <div>
+                        <strong>${Fmt.escape(title)}</strong>
+                        ${context ? `<span>${Fmt.escape(context)}</span>` : ''}
+                        ${description ? `<p>${Fmt.escape(description)}</p>` : ''}
+                    </div>
+                </div>`;
+    }
+
     static event({type, row, card}) {
         const operation = this.operations[row.operation] ?? row.operation;
+        const prefix = operation && row.operation !== 'INSERT' ? `${Fmt.escape(operation)} · ` : '';
         let value;
         switch (type) {
-            case 'Appearance': value = Fmt.escape(operation); break;
-            case 'Rating': value = HtmlPresets.rating(row); break;
+            case 'Appearance': return this.availability(row);
+            case 'Rating':
+                value = HtmlPresets.rating(row);
+                if (row.previous) value = `${HtmlPresets.rating(row.previous)}${Icons.svg('arrow')}${value}`;
+                break;
             case 'Title': value = `${this.languages[row.language]} · ${Fmt.escape(row.text)}`; break;
             case 'BPM': value = Fmt.bpm({bpmMin: row.min, bpmMax: row.max}); break;
             case 'Category': value = Fmt.escape(row.name); break;
+            case 'Game ID': value = prefix + Fmt.escape(row.name); break;
             case 'Label':
                 value = Fmt.escape(row.name);
-                if (row.operation === 'DELETE') value = `<del>${value}</del>`;
-                else if (row.operation !== 'INSERT') value = `${Fmt.escape(operation)} · ${value}`;
+                value = row.operation === 'DELETE' ? `<del>${value}</del>` : prefix + value;
                 break;
             case 'Artwork':
                 value = `<button type="button" class="open-art">${HtmlPresets.artwork({card: card.file})}
-                    ${Fmt.escape(operation)} · ${Fmt.escape(card.file)}</button>`;
+                    ${prefix}${Fmt.escape(card.file)}</button>`;
                 break;
-            default: value = `${Fmt.escape(operation)} · ${Fmt.escape(row.name)}`;
         }
+        const label = type === 'Rating' && row.previous ? 'Rerate' : type;
         return `<div class="history-event" data-type="${type}">
-                    <span>${type}</span><div>${value}${row.description ? `<p>${Fmt.escape(row.description)}</p>` : ''}</div>
+                    <span>${label}</span><div>${value}${row.description ? `<p>${Fmt.escape(row.description)}</p>` : ''}</div>
                 </div>`;
     }
 
