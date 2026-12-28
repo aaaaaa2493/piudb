@@ -46,6 +46,7 @@ class CatalogPatch {
         // Only the selected patch and its ancestors can supply values.
         while (parents.has(versionId) && !this.#distance.has(versionId)) {
             this.#distance.set(versionId, this.#distance.size);
+            this.rootId = versionId;
             versionId = parents.get(versionId);
         }
     }
@@ -105,6 +106,18 @@ class CatalogPatch {
         }
         return result;
     }
+
+    charts(records) {
+        return this.sortCharts(this.visible(records, Chart));
+    }
+
+    sortCharts(charts, getChart = chart => chart) {
+        const order = mode => this.modeOrder.get(mode) ?? this.modeOrder.size;
+        const compare = (a, b) => order(a.mode) - order(b.mode)
+            || (a.level ?? Infinity) - (b.level ?? Infinity)
+            || a.id - b.id;
+        return charts.sort((a, b) => compare(getChart(a), getChart(b)));
+    }
 }
 
 class Song {
@@ -129,11 +142,7 @@ class Song {
         this.identifier = patch.tags(song.identifiers)[0] ?? '';
         this.labels = patch.tags(song.labels);
         this.introduced = introduced;
-        this.charts = patch.visible(song.charts, Chart);
-        const order = mode => patch.modeOrder.get(mode) ?? patch.modeOrder.size;
-        this.charts.sort((a, b) => order(a.mode) - order(b.mode)
-            || (a.level ?? Infinity) - (b.level ?? Infinity)
-            || a.id - b.id);
+        this.charts = patch.charts(song.charts);
     }
 }
 

@@ -6,6 +6,13 @@ class SongPresets {
         INSERT: 'Introduced', DELETE: 'Removed', UPDATE: 'Updated',
         EXISTS: 'Available', REVIVE: 'Revived', CROSS: 'Crossed over',
     };
+    static chartChanges = {
+        INSERT: {icon: 'added', label: 'Added'},
+        CROSS: {icon: 'arrow', label: 'Crossed over'},
+        REVIVE: {icon: 'reset', label: 'Returned'},
+        DELETE: {icon: 'removed', label: 'Removed'},
+        RERATE: {icon: 'rerate', label: 'Rerated'},
+    };
 
     static tab(id) {
         return `<div class="song-tab" data-song="${id}">
@@ -22,6 +29,14 @@ class SongPresets {
         return Fmt.escape(this.releaseName(release));
     }
 
+    static chartRelease(details, release, column) {
+        if (!release) return 'Unknown';
+        // The catalog lists all patches of the mix, newest first.
+        const versions = details.catalog.versionsFor(release.mix.id);
+        const boundary = column === 'first' ? versions.at(-1) : versions[0];
+        return release.version === boundary ? Fmt.escape(release.mix.name) : this.release(release);
+    }
+
     static labels(labels) {
         return labels.map(label => `<span class="song-label">${Fmt.escape(label)}</span>`).join('');
     }
@@ -34,89 +49,96 @@ class SongPresets {
                 </button>`;
     }
 
+    static facts(...items) {
+        const fields = items.filter(([, value]) => value).map(([label, value]) =>
+            `<div><dt>${label}</dt><dd>${Fmt.escape(value)}</dd></div>`);
+        return fields.length ? `<dl>${fields.join('')}</dl>` : '';
+    }
+
     static overview(details) {
-        const {song, source, current, titles, identifiers, appearance} = details;
-        const title = song?.title ?? source.title;
-        const artist = song?.artist ?? Catalog.credits(source.artists);
-        const alternate = song ? titles.filter(item => item.text !== title).map(item =>
-            `<span title="${this.languages[item.language]}">${Fmt.escape(item.text)}</span>`).join(' · ') : '';
-        const facts = song ? [
-            ['BPM', Fmt.bpm(song)], ['Category', song.category],
-            ['Game ID', identifiers.join(', ')], ['Debut', this.releaseName(details.releases.get(song.introduced))],
-        ] : [];
-        const jumps = song?.charts.map(chart => `<button type="button" data-jump="${chart.id}"
+        const {song, current, titles, identifiers, appearance, activeCharts, isAvailable} = details;
+        const alternate = titles.filter(item => item.text !== song.title).map(item =>
+            `<span title="${this.languages[item.language]}">${Fmt.escape(item.text)}</span>`).join(' · ');
+        const debut = details.releases.get(song.introduced);
+        const facts = this.facts(
+            ['Cut', song.cut], ['Category', song.category], ['BPM', Fmt.bpm(song)],
+            ['Game ID', identifiers.join(', ')],
+        );
+        const mixes = this.facts(['Debut', debut?.mix.name], ['Until', details.until?.name]);
+        const jumps = activeCharts.map(chart => `<button type="button" data-jump="${chart.id}"
             title="${Fmt.escape(chart.stepmaker || 'Chart #' + chart.id)}">${HtmlPresets.rating(chart)}</button>`).join('');
         const note = appearance?.description;
-        const latest = details.available[0];
-        const unavailable = !song ? `<div class="unavailable">
+        const latest = details.lastSeen;
+        const unavailable = !isAvailable ? `<div class="unavailable">
                 Unavailable in ${this.release(current)}.
                 ${latest ? `<button type="button" data-patch="${latest.version.id}">View in ${this.release(latest)} ${Icons.svg('arrow')}</button>` : ''}
             </div>` : '';
         return `<div class="song-hero">
-                    ${song ? `<div class="detail-cover">${this.preview(song, title)}</div>` : ''}
+                    <div class="detail-cover">${this.preview(song, song.title)}</div>
                     <div class="song-info">
-                        <div class="song-kicker">${Fmt.escape(source.cut)} <span>·</span> Song #${source.id}</div>
-                        <h1 id="song-title" tabindex="-1">${Fmt.escape(title)}</h1>
+                        <h1 id="song-title" tabindex="-1">${Fmt.escape(song.title)}</h1>
                         ${alternate ? `<div class="alternate-titles">${alternate}</div>` : ''}
-                        <div class="detail-artist">${Fmt.escape(artist)}</div>
-                        ${song ? `<dl class="song-facts">${facts.filter(([, value]) => value).map(([label, value]) =>
-                            `<div><dt>${label}</dt><dd>${Fmt.escape(value)}</dd></div>`).join('')}</dl>` : ''}
+                        <div class="detail-artist">${Fmt.escape(song.artist)}</div>
+                        <div class="song-facts">${facts}${mixes}</div>
                         ${jumps ? `<div class="chart-jumps" role="group" aria-label="Jump to chart">${jumps}</div>` : ''}
-                        ${song?.labels.length ? `<div class="song-labels">${this.labels(song.labels)}</div>` : ''}
+                        ${isAvailable && song.labels.length ? `<div class="song-labels">${this.labels(song.labels)}</div>` : ''}
                         ${unavailable}
                     </div>
                 </div>
-                ${note ? `<div class="release-note">${Icons.svg('history')}<span>${Fmt.escape(note)}</span></div>` : ''}`;
+                ${note ? `<div class="release-note">${Icons.svg('info')}<span>${Fmt.escape(note)}</span></div>` : ''}`;
     }
 
-    static charts(details, all, matches) {
-        const rows = details.charts.filter(row => all || row.active);
-        const modes = new Set(rows.map(({chart}) => chart.mode));
+    static charts(details, matches) {
+        if (!details.charts.length) return '<div class="song-empty">No charts recorded.</div>';
+        const modes = new Set(details.charts.map(({chart}) => chart.mode));
         const filters = ['All', ...details.catalog.modes.map(mode => mode.code).filter(code => modes.has(code))];
         if (modes.has('?')) filters.push('?');
-        return `<div class="chart-toolbar">
-                    <div class="chart-modes" role="group" aria-label="Play modes">${filters.map(code =>
-                        `<button type="button" data-mode="${Fmt.escape(code)}" title="${Fmt.escape(details.modes.get(code) ?? code)}"
-                            aria-pressed="${code === 'All'}">${Fmt.escape(Fmt.mode(code))}</button>`).join('')}
-                    </div>
-                    <label class="picker chart-scope">
-                        <select id="chart-scope" aria-label="Chart availability">
-                            <option value="patch">This patch (${details.song?.charts.length ?? 0})</option>
-                            <option value="all" ${all ? 'selected' : ''}>All versions (${details.charts.length})</option>
-                        </select>${Icons.svg('chevron')}
-                    </label>
+        return `<div class="chart-modes" role="group" aria-label="Play modes">${filters.map(code =>
+                    `<button type="button" data-mode="${Fmt.escape(code)}" title="${Fmt.escape(details.modes.get(code) ?? code)}"
+                        aria-pressed="${code === 'All'}">${Fmt.escape(Fmt.mode(code))}</button>`).join('')}
                 </div>
-                ${rows.length ? `<div class="chart-table">
-                    <div class="chart-heading"><span>Level</span><span>Stepmaker</span><span>First seen</span></div>
-                    ${rows.map(row => this.chart(details, row, matches)).join('')}
-                </div>` : `<div class="song-empty">${all ? 'No charts recorded.' : 'No charts in this patch.'}</div>`}`;
+                ${this.chartTable(details, matches, true)}
+                ${this.chartTable(details, matches, false)}`;
     }
 
-    static chart(details, {chart, release, previous, active}, matches) {
+    static chartTable(details, matches, active) {
+        const rows = details.charts.filter(row => row.active === active);
+        if (!rows.length) return '';
+        return `<section class="chart-group" aria-label="${active ? 'This patch' : 'Other charts'}">
+                    ${active ? '' : `<h3>Other charts <span>${rows.length}</span></h3>`}
+                    <div class="chart-table">
+                        <div class="chart-heading">
+                            <span>Level</span><span>Stepmaker</span><span>First seen</span>
+                            <span>Last seen</span>
+                        </div>
+                        ${rows.map(row => this.chart(details, row, matches)).join('')}
+                    </div>
+                </section>`;
+    }
+
+    static chart(details, {chart, previous, lastSeen}, matches) {
         const isMatch = matches.has(chart.id);
         const changed = previous ? `<small class="old-rating">was ${Fmt.escape(Fmt.mode(previous.mode))}${Fmt.level(previous.level)}</small>` : '';
         const mode = details.modes.get(chart.mode) ?? 'Unknown';
         const debut = details.releases.get(chart.introduced);
-        const status = release ? `Last seen: ${this.release(release)}` : 'Availability unknown';
         return `<div class="chart-item" data-chart="${chart.id}" data-mode="${Fmt.escape(chart.mode)}">
                     <button type="button" class="detail-chart${isMatch ? ' match' : ''}" aria-expanded="false"
                             aria-controls="chart-${chart.id}">
                         <span class="chart-level">${HtmlPresets.rating(chart)}<span><span class="mode-name">${Fmt.escape(mode)}</span>${changed}</span></span>
-                        <span class="chart-author">${Fmt.escape(chart.stepmaker || 'Unknown')}</span>
-                        <span class="chart-debut">${debut ? this.release(debut) : 'Unknown'}</span>
-                        <span class="chart-labels">${active ? '' : `<small>${status}</small>`}${this.labels(chart.labels)}</span>
+                        <span class="chart-author">${Fmt.escape(chart.stepmaker)}</span>
+                        <span class="chart-debut">${this.chartRelease(details, debut, 'first')}</span>
+                        <span class="chart-last-seen">${this.chartRelease(details, lastSeen, 'last')}</span>
+                        <span class="chart-labels">${this.labels(chart.labels)}</span>
                         ${Icons.svg('chevron')}
                     </button>
                     <div class="chart-detail" id="chart-${chart.id}" hidden></div>
                 </div>`;
     }
 
-    static chartDetail(details, row) {
-        const {record, active, release} = row;
+    static chartDetail(details, {record}) {
         const history = details.history(record);
-        return `<div class="chart-detail-head"><strong>Chart #${record.id} · All versions</strong>
-                    ${active || !release ? '' : `<button type="button" data-patch="${release.version.id}">View in ${this.release(release)} ${Icons.svg('arrow')}</button>`}
-                </div>${history.length ? this.timeline(details, history) : '<p class="tab-caption">No history recorded.</p>'}`;
+        return `<strong class="chart-detail-head">Chart #${record.id}</strong>
+                ${history.length ? this.timeline(details, history) : '<p class="tab-caption">No history recorded.</p>'}`;
     }
 
     static versions(details) {
@@ -131,22 +153,33 @@ class SongPresets {
     }
 
     static history(details) {
-        const groups = details.history();
-        const types = new Set(groups.flatMap(group => group.events.map(event => event.type)));
         return `<div class="history-toolbar">
-                    <p class="tab-caption">Song history · All versions</p>
-                    <label class="picker">
-                        <select id="event-type" aria-label="History type">
-                            <option value="">All events</option>
-                            ${HtmlPresets.options([...types].sort(), type => type, type => type === 'Appearance' ? 'Availability' : type)}
-                        </select>${Icons.svg('chevron')}
-                    </label>
-                </div>${this.timeline(details, groups)}`;
+                    <p class="tab-caption">Song history</p>
+                    <div class="history-filters">
+                        <label class="picker">
+                            <select id="event-branch" aria-label="History branch">
+                                <option value="">All branches</option>
+                                <option value="main">Main branch</option>
+                                <option value="infinity">Infinity</option>
+                                <option value="prime-je">Prime JE</option>
+                            </select>${Icons.svg('chevron')}
+                        </label>
+                        <label class="picker">
+                            <select id="event-type" aria-label="History type">
+                                <option value="">All events</option>
+                                <option value="Appearance">Availability</option>
+                                <option>Song</option>
+                                <option>Charts</option>
+                            </select>${Icons.svg('chevron')}
+                        </label>
+                    </div>
+                </div>${this.timeline(details, details.history())}
+                <div id="history-empty" class="song-empty" role="status" hidden>No events match these filters.</div>`;
     }
 
     static timeline(details, groups) {
         return `<div class="timeline">${groups.map(({release, events}) => `
-            <div class="timeline-entry">
+            <div class="timeline-entry" data-branch="${details.branch(release)}">
                 <button type="button" data-patch="${release.version.id}" aria-current="${release === details.current}">
                     ${this.release(release)} ${Icons.svg('arrow')}
                 </button>
@@ -154,7 +187,7 @@ class SongPresets {
             </div>`).join('')}</div>`;
     }
 
-    static availability({operation, isChart, withSong, songRemains, unlocked, gap, description}) {
+    static availability({operation, isChart, withSong, songRemains, gap, description}) {
         const subject = isChart ? 'Chart' : 'Song';
         let icon, title, context;
         switch (operation) {
@@ -182,14 +215,13 @@ class SongPresets {
                 break;
             case 'EXISTS':
                 icon = 'check';
-                title = unlocked ? 'Unlock requirement lifted' : `${subject} exists`;
+                title = `${subject} exists`;
                 break;
             default:
                 icon = 'history';
                 title = operation === 'UPDATE' ? `${subject} updated` : operation;
         }
-        const muted = operation === 'EXISTS' && !unlocked;
-        return `<div class="history-event${muted ? ' muted' : ''}" data-type="Appearance" data-operation="${Fmt.escape(operation)}">
+        return `<div class="history-event" data-type="Appearance" data-operation="${Fmt.escape(operation)}">
                     ${Icons.svg(icon)}
                     <div>
                         <strong>${Fmt.escape(title)}</strong>
@@ -199,23 +231,41 @@ class SongPresets {
                 </div>`;
     }
 
+    static ratingChange(row) {
+        const rating = HtmlPresets.rating(row);
+        return row.previous ? `${HtmlPresets.rating(row.previous)}${Icons.svg('arrow')}${rating}` : rating;
+    }
+
+    static chartEvent({operation, release, charts}) {
+        const {icon, label} = this.chartChanges[operation];
+        const buttons = charts.map(chart => {
+            const title = `Chart #${chart.id} · ${this.releaseName(release)}`;
+            return `<button type="button" data-chart="${chart.id}" data-patch="${release.version.id}"
+                        title="${Fmt.escape(title)}">${this.ratingChange(chart)}</button>`;
+        }).join('');
+        return `<div class="history-event" data-type="Charts" data-operation="${operation}">
+                    <span>${Icons.svg(icon)}${label}</span>
+                    <div class="chart-jumps" role="group" aria-label="Charts ${label.toLowerCase()}">${buttons}</div>
+                </div>`;
+    }
+
     static event({type, row, card}) {
         const operation = this.operations[row.operation] ?? row.operation;
         const prefix = operation && row.operation !== 'INSERT' ? `${Fmt.escape(operation)} · ` : '';
         let value;
         switch (type) {
             case 'Appearance': return this.availability(row);
-            case 'Rating':
-                value = HtmlPresets.rating(row);
-                if (row.previous) value = `${HtmlPresets.rating(row.previous)}${Icons.svg('arrow')}${value}`;
-                break;
+            case 'Charts': return this.chartEvent(row);
+            case 'Rating': value = this.ratingChange(row); break;
             case 'Title': value = `${this.languages[row.language]} · ${Fmt.escape(row.text)}`; break;
             case 'BPM': value = Fmt.bpm({bpmMin: row.min, bpmMax: row.max}); break;
             case 'Category': value = Fmt.escape(row.name); break;
-            case 'Game ID': value = prefix + Fmt.escape(row.name); break;
+            case 'Game ID':
             case 'Label':
                 value = Fmt.escape(row.name);
-                value = row.operation === 'DELETE' ? `<del>${value}</del>` : prefix + value;
+                if (row.previous) value = `<span class="muted">${Fmt.escape(row.previous.name)}</span>${Icons.svg('arrow')}${value}`;
+                else if (row.operation === 'DELETE') value = `<del>${value}</del>`;
+                else value = prefix + value;
                 break;
             case 'Artwork':
                 value = `<button type="button" class="open-art">${HtmlPresets.artwork({card: card.file})}
@@ -232,7 +282,7 @@ class SongPresets {
         const items = [];
         for (const card of details.source.cards) {
             const add = (name, image) => {
-                const current = details.song && HtmlPresets.artworkUrl(details.song, true) === HtmlPresets.artworkUrl(image, true);
+                const current = HtmlPresets.artworkUrl(details.song, true) === HtmlPresets.artworkUrl(image, true);
                 items.push(`<figure>${this.preview(image, name)}
                     <figcaption>${Fmt.escape(name)}${current ? '<span>Selected</span>' : ''}</figcaption>
                     <small>${Fmt.escape(card.file)}</small></figure>`);

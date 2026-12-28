@@ -13,12 +13,7 @@ class SongPage {
         this.onChange = onChange;
         this.root.addEventListener('click', event => this.handleClick(event));
         this.content.addEventListener('change', event => {
-            if (event.target.id === 'chart-scope') {
-                this.allCharts = event.target.value === 'all';
-                this.showTab('charts');
-                byId('chart-scope').focus({preventScroll: true});
-            }
-            if (event.target.id === 'event-type') this.filterHistory(event.target.value);
+            if (event.target.closest('.history-filters')) this.filterHistory();
         });
         this.preview.addEventListener('click', event => {
             if (event.target === this.preview) this.preview.close();
@@ -39,9 +34,9 @@ class SongPage {
     viewState() {
         return {
             scroll: window.scrollY,
-            allCharts: this.allCharts,
             mode: this.content.querySelector('.chart-modes [aria-pressed=true]')?.dataset.mode,
             eventType: byId('event-type')?.value,
+            eventBranch: byId('event-branch')?.value,
         };
     }
 
@@ -51,10 +46,14 @@ class SongPage {
             const option = [...options].find(button => button.dataset.mode === view.mode);
             if (option) this.filterMode(option);
         }
-        const events = byId('event-type');
-        if (view.eventType && events && [...events.options].some(option => option.value === view.eventType)) {
-            events.value = view.eventType;
-            this.filterHistory(view.eventType);
+        if (this.tab === 'history') {
+            const restore = (id, value) => {
+                const select = byId(id);
+                if (value && [...select.options].some(option => option.value === value)) select.value = value;
+            };
+            restore('event-type', view.eventType);
+            restore('event-branch', view.eventBranch);
+            this.filterHistory();
         }
         window.scrollTo(0, view.scroll);
     }
@@ -74,9 +73,7 @@ class SongPage {
         this.details = new SongDetails(this.catalog, source);
         const params = new URLSearchParams(location.search);
         const requested = this.details.releases.get(Number(params.get('patch')));
-        const fallback = this.details.available.find(item => item.version === preferred) ?? this.details.available[0];
-        this.allCharts = view?.allCharts ?? (params.get('scope') === 'all');
-        this.select((requested ?? fallback)?.version ?? preferred, params.get('tab'), Number(params.get('chart')));
+        this.select(requested?.version ?? preferred, params.get('tab'), Number(params.get('chart')));
         if (view) this.restoreView(view);
         byId('song-title').focus({preventScroll: true});
     }
@@ -85,15 +82,12 @@ class SongPage {
         const details = this.details;
         details.select(version);
         this.setPickers(version);
-        const title = details.song?.title ?? details.source.title;
-        document.title = `${title} · ${details.current.mix.name} · PIUDB`;
+        document.title = `${details.song.title} · ${details.current.mix.name} · PIUDB`;
         this.overview.innerHTML = SongPresets.overview(details);
-        byId('chart-count').textContent = details.song?.charts.length ?? 0;
+        byId('chart-count').textContent = details.activeCharts.length;
         const selected = details.charts.find(row => row.chart.id === chartId);
-        if (selected && !selected.active) this.allCharts = true;
         window.scrollTo(0, 0);
-        const unavailable = !details.song && !this.allCharts && (!tab || tab === 'charts');
-        this.showTab(unavailable ? 'versions' : tab, selected);
+        this.showTab(tab, selected);
     }
 
     showTab(tab, selected) {
@@ -105,7 +99,7 @@ class SongPage {
         if (this.tab === 'charts') {
             const state = history.state;
             const matches = new Set(state?.patch === this.details.current.version.id ? state.matches : []);
-            this.content.innerHTML = SongPresets.charts(this.details, this.allCharts, matches);
+            this.content.innerHTML = SongPresets.charts(this.details, matches);
             if (selected) {
                 const button = this.content.querySelector(`[data-chart="${selected.chart.id}"] .detail-chart`);
                 this.toggleChart(button);
@@ -143,14 +137,12 @@ class SongPage {
         if (tab) {
             this.showTab(tab);
         } else if (jump) {
-            this.allCharts = false;
             this.showTab('charts', this.details.charts.find(row => row.chart.id === Number(jump)));
             const chart = this.content.querySelector('.detail-chart[aria-expanded=true]');
             chart.focus({preventScroll: true});
             chart.scrollIntoView({block: 'start'});
         } else if (patch) {
             const chart = button.closest('[data-chart]');
-            this.allCharts = false;
             this.select(this.details.releases.get(Number(patch)).version, 'charts', Number(chart?.dataset.chart));
         } else if (button.classList.contains('detail-chart')) {
             this.toggleChart(button);
@@ -181,15 +173,22 @@ class SongPage {
                 this.updateUrl();
             }
         }
+        for (const group of this.content.querySelectorAll('.chart-group')) {
+            group.hidden = !group.querySelector('.chart-item:not([hidden])');
+        }
     }
 
-    filterHistory(type) {
+    filterHistory() {
+        const type = byId('event-type').value;
+        const branch = byId('event-branch').value;
         for (const entry of this.content.querySelectorAll('.timeline-entry')) {
             for (const event of entry.querySelectorAll('.history-event')) {
-                event.hidden = !!type && event.dataset.type !== type;
+                const matches = type === 'Song' ? event.dataset.type !== 'Charts' : event.dataset.type === type;
+                event.hidden = !!type && !matches;
             }
-            entry.hidden = !entry.querySelector('.history-event:not([hidden])');
+            entry.hidden = (branch && entry.dataset.branch !== branch) || !entry.querySelector('.history-event:not([hidden])');
         }
+        byId('history-empty').hidden = !!this.content.querySelector('.timeline-entry:not([hidden])');
     }
 
     updateUrl() {
@@ -198,9 +197,8 @@ class SongPage {
         }
         const url = new URL(Fmt.songUrl(this.details.source.id, this.details.current.version.id, this.chartId), location.origin);
         if (this.tab !== 'charts') url.searchParams.set('tab', this.tab);
-        if (this.tab === 'charts' && this.allCharts) url.searchParams.set('scope', 'all');
         history.replaceState(history.state, '', url);
-        this.onChange(this.details.source.id, this.details.song?.title ?? this.details.source.title);
+        this.onChange(this.details.source.id, this.details.song.title);
         byId('share-url').hidden = true;
         byId('share-song').querySelector('span').textContent = 'Copy link';
     }

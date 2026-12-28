@@ -97,7 +97,7 @@ class HtmlPresets {
 
     static resultRow({song, charts, chart}, index, patch) {
         const details = chart
-            ? `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker || 'Unknown')}</span></span>`
+            ? `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker)}</span></span>`
             : this.ratings(charts);
         return `<a class="result-row" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
                     ${this.artwork(song)}${this.songInfo(song)}${details}${this.bpm(song)}
