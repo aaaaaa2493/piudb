@@ -163,6 +163,11 @@ class SongPresets {
             case 'Title': value = `${this.languages[row.language]} · ${Fmt.escape(row.text)}`; break;
             case 'BPM': value = Fmt.bpm({bpmMin: row.min, bpmMax: row.max}); break;
             case 'Category': value = Fmt.escape(row.name); break;
+            case 'Label':
+                value = Fmt.escape(row.name);
+                if (row.operation === 'DELETE') value = `<del>${value}</del>`;
+                else if (row.operation !== 'INSERT') value = `${Fmt.escape(operation)} · ${value}`;
+                break;
             case 'Artwork':
                 value = `<button type="button" class="open-art">${HtmlPresets.artwork({card: card.file})}
                     ${Fmt.escape(operation)} · ${Fmt.escape(card.file)}</button>`;

@@ -189,6 +189,22 @@
 }
 .history-event > span, .history-event p { color: var(--muted); font-size: 12px; }
 .history-event p { line-height: 1.6; margin: 4px 0; max-width: 75ch; }
+.history-event[data-type=Label] > div { font-size: clamp(13px, 4vw, 14px); }
+.history-event del {
+    display: inline-block;
+    position: relative;
+    color: #b7bac8;
+    text-decoration: none;
+}
+.history-event del::after {
+    content: "";
+    position: absolute;
+    inset: 50% -4px auto;
+    border: 1px solid #ff777b;
+    border-radius: 2px;
+    transform: translateY(-50%) rotate(-2.5deg) scaleY(1.2);
+    pointer-events: none;
+}
 .history-event[data-type=Artwork] { align-items: center; }
 .history-event .open-art { gap: 10px; width: fit-content; max-width: 100%; }
 .history-event .artwork { width: 62px; border-radius: 5px; flex: none; }
