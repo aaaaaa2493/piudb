@@ -96,10 +96,14 @@ class HtmlPresets {
                 </small>`;
     }
 
-    static cover(song, other = false) {
+    static newSongBadge(song, patch) {
+        return song.introduced === patch ? '<small class="new-song" title="New song in this patch">New</small>' : '';
+    }
+
+    static cover(song, badge = '') {
         const cut = song.cut === 'Arcade' ? '' : Fmt.escape(song.cut);
-        const labels = other || cut ? `<span class="cover-labels">
-                    ${other ? this.otherMix(song) : ''}
+        const labels = badge || cut ? `<span class="cover-labels">
+                    ${badge}
                     ${cut ? `<small class="cut" title="Cut: ${cut}">${cut}</small>` : ''}
                 </span>` : '';
         return `<span class="cover">${this.artwork(song.artwork)}${labels}</span>`;
@@ -118,8 +122,9 @@ class HtmlPresets {
     }
 
     static songCard({song, charts, other}, index, patch) {
+        const badge = other ? this.otherMix(song) : this.newSongBadge(song, patch);
         return `<a class="song-card${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch)}">
-                    ${this.cover(song, other)}
+                    ${this.cover(song, badge)}
                     ${this.songInfo(song, this.bpm(song))}
                     ${this.ratings(charts)}
                 </a>`;
@@ -128,8 +133,9 @@ class HtmlPresets {
     static resultRow({song, charts, chart, other}, index, patch) {
         const details = chart ? this.chartInfo(chart) : this.ratings(charts);
         const extra = other ? this.otherMix(chart ?? song) : '';
+        const badge = other ? '' : this.newSongBadge(song, patch);
         return `<a class="result-row${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
-                    ${this.cover(song)}${this.songInfo(song, extra)}${details}${this.bpm(song)}
+                    ${this.cover(song, badge)}${this.songInfo(song, extra)}${details}${this.bpm(song)}
                 </a>`;
     }
 

@@ -377,9 +377,19 @@ legend { margin-bottom: 12px; color: #e4e6ed; font-size: 13px; font-weight: 650;
     font-size: 11px;
     border-radius: 6px;
 }
+.new-song::before {
+    content: "";
+    display: inline-block;
+    width: .45em;
+    height: .45em;
+    margin-right: .4em;
+    vertical-align: .1em;
+    border-radius: 50%;
+    background: var(--accent);
+}
 .cover-labels .cut { margin-left: auto; color: var(--accent); white-space: nowrap; }
-.result-row .cover-labels { top: 3px; left: 3px; right: 3px; }
-.result-row .cut { padding: 1px 4px; font-size: 9px; border-radius: 4px; }
+.result-row .cover-labels { top: 3px; left: 3px; right: 3px; flex-wrap: wrap-reverse; gap: 3px; }
+.result-row .cover-labels small { padding: 1px 4px; font-size: 9px; border-radius: 4px; }
 .track { display: grid; gap: 3px; min-width: 0; }
 .song-card .track {
     width: 100%;
