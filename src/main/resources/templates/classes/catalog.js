@@ -1,17 +1,22 @@
 'use strict';
 
 class Catalog {
-    #songs;
-    #parents;
-    #modeOrder;
-
     constructor(data) {
         this.mixes = data.mixes;
         this.versions = data.versions;
         this.modes = data.modes;
-        this.#songs = data.songs;
-        this.#parents = new Map(this.versions.map(v => [v.id, v.parentId]));
-        this.#modeOrder = new Map(this.modes.map((mode, index) => [mode.code, index]));
+        this.songs = data.songs;
+        this.mixById = new Map(this.mixes.map(mix => [mix.id, mix]));
+        this.modeNames = new Map(this.modes.map(mode => [mode.code, mode.name]));
+
+        // All songs share the same patch ancestry and release order.
+        const parents = new Map(this.versions.map(v => [v.id, v.parentId]));
+        const modeOrder = new Map(this.modes.map((mode, index) => [mode.code, index]));
+        this.releases = new Map();
+        for (const version of this.versions) {
+            const patch = new CatalogPatch(version.id, parents, modeOrder);
+            this.releases.set(version.id, {version, patch, mix: this.mixById.get(version.mixId)});
+        }
     }
 
     versionsFor(mixId) {
@@ -19,15 +24,15 @@ class Catalog {
     }
 
     song(id) {
-        return this.#songs.find(song => song.id === id);
+        return this.songs.find(song => song.id === id);
     }
 
     patch(versionId) {
-        return new CatalogPatch(versionId, this.#parents, this.#modeOrder);
+        return this.releases.get(versionId).patch;
     }
 
     songsAt(versionId) {
-        return this.patch(versionId).visible(this.#songs, Song);
+        return this.patch(versionId).visible(this.songs, Song);
     }
 
     static credits(people) {

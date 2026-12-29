@@ -76,38 +76,56 @@ class HtmlPresets {
         return `<span class="ratings">${charts.map(chart => this.rating(chart)).join('')}</span>`;
     }
 
-    static songInfo(song) {
+    static otherMix(song) {
+        const mix = song.other && song.lastSeen?.mix.name;
+        const label = mix ? `Last seen in ${mix}` : 'Matching charts in other versions';
+        return `<small class="other-mix" title="${Fmt.escape(label)}" aria-label="${Fmt.escape(label)}">
+                    ${Icons.svg('layers')}<span>${Fmt.escape(mix || 'Other versions')}</span>
+                </small>`;
+    }
+
+    static cover(song, other = false) {
+        const cut = song.cut === 'Arcade' ? '' : Fmt.escape(song.cut);
+        const labels = other || cut ? `<span class="cover-labels">
+                    ${other ? this.otherMix(song) : ''}
+                    ${cut ? `<small class="cut" title="Cut: ${cut}">${cut}</small>` : ''}
+                </span>` : '';
+        return `<span class="cover">${this.artwork(song)}${labels}</span>`;
+    }
+
+    static songInfo(song, extra = '') {
         return `<span class="track">
                     <strong title="${Fmt.escape(song.title)}">${Fmt.escape(song.title)}</strong>
-                    <span title="${Fmt.escape(song.artist)}">${Fmt.escape(song.artist)}</span>
+                    <span class="artist" title="${Fmt.escape(song.artist)}">${Fmt.escape(song.artist)}</span>
+                    ${extra}
                 </span>`;
     }
 
     static bpm(song) {
-        return `<span class="bpm">${Icons.svg('pulse')}${Fmt.bpm(song)} BPM</span>`;
+        return `<span class="bpm" title="BPM">${Icons.svg('pulse')}${Fmt.bpm(song)}</span>`;
     }
 
-    static songCard({song, charts}, index, patch) {
+    static songCard({song, charts, other}, index, patch) {
         return `<a class="song-card" data-result="${index}" href="${Fmt.songUrl(song.id, patch)}">
-                    <span class="cover">${this.artwork(song)}${this.bpm(song)}</span>
-                    ${this.songInfo(song)}
+                    ${this.cover(song, other)}
+                    ${this.songInfo(song, this.bpm(song))}
                     ${this.ratings(charts)}
                 </a>`;
     }
 
-    static resultRow({song, charts, chart}, index, patch) {
+    static resultRow({song, charts, chart, other}, index, patch) {
         const details = chart
             ? `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker)}</span></span>`
             : this.ratings(charts);
         return `<a class="result-row" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
-                    ${this.artwork(song)}${this.songInfo(song)}${details}${this.bpm(song)}
+                    ${this.cover(song)}${this.songInfo(song, other && !chart ? this.otherMix(song) : '')}${details}${this.bpm(song)}
                 </a>`;
     }
 
     static emptyResults() {
         return `<div class="empty">
                     ${Icons.svg('search')}
-                    <h2>No matches in this patch</h2>
+                    <h2>No matches found</h2>
                     <button class="secondary" type="reset" form="filter-form">Clear search and filters</button>
                 </div>`;
     }

@@ -3,6 +3,7 @@
 class Library {
     mixSelect = byId('mix');
     patchSelect = byId('patch');
+    sortSelect = byId('sort');
     section = 'songs';
     results = new SearchResults(item => this.openSong(item));
     filters = new SearchFilters(() => this.update());
@@ -45,7 +46,7 @@ class Library {
         window.addEventListener('popstate', () => this.route());
         window.addEventListener('pagehide', () => this.rememberTab());
         this.bindNavigation();
-        byId('sort').addEventListener('change', () => this.update());
+        this.sortSelect.addEventListener('change', () => this.update());
         const switcher = byId('result-type');
         for (const button of switcher.children) {
             button.addEventListener('click', () => {
@@ -96,8 +97,9 @@ class Library {
         });
     }
 
-    openSong({song, chart, charts}) {
-        const matches = charts.length < song.charts.length ? charts.map(item => item.id) : [];
+    openSong({song, chart, charts, other}) {
+        const available = other ? song.charts : song.charts.filter(item => !item.other);
+        const matches = charts.length < available.length ? charts.map(item => item.id) : [];
         const tab = this.tabs.items.get(song.id);
         const params = new URLSearchParams(tab?.query);
         const reuse = tab && !chart && Number(params.get('patch')) === this.version.id;
@@ -180,14 +182,36 @@ class Library {
             } catch { /* Private browsing can disable persistence. */ }
         }
         const songs = this.catalog.songsAt(this.version.id);
-        this.search = new CatalogSearch(songs, this.version, this.catalog.versions);
-        this.filters.setOptions(songs, this.catalog.modes);
+        this.patchSearch = new CatalogSearch(songs, this.version, this.catalog.versions);
+        this.allSearch = null;
         this.update();
     }
 
+    sortOrder(query) {
+        const searching = !!query.trim();
+        const relevance = this.sortSelect.querySelector('[value="relevance"]');
+        if (searching && relevance.hidden) {
+            this.browseSort = this.sortSelect.value;
+            relevance.hidden = false;
+            this.sortSelect.value = 'relevance';
+        } else if (!searching && !relevance.hidden) {
+            this.sortSelect.value = this.browseSort;
+            relevance.hidden = true;
+        }
+        return this.sortSelect.value;
+    }
+
     update() {
+        const search = this.filters.searchAllVersions
+            ? this.allSearch ??= CatalogSearch.allVersions(this.catalog, this.version)
+            : this.patchSearch;
+        if (this.search !== search) {
+            this.search = search;
+            this.filters.setOptions(search.songs, this.catalog.modes);
+        }
         this.filters.showActive();
-        const matches = this.search.find(this.filters.read(), this.section, byId('sort').value);
-        this.results.show(matches, this.section, this.version);
+        const filters = this.filters.read();
+        const matches = this.search.find(filters, this.section, this.sortOrder(filters.query));
+        this.results.show(matches, this.section, this.version, filters.query);
     }
 }

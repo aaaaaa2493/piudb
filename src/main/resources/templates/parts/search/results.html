@@ -26,7 +26,8 @@
         <label class="picker sort">
             <i data-icon="sort"></i>
             <select id="sort" aria-label="Sort results">
-                <option value="recent">Newest first</option>
+                <option value="relevance" hidden>Relevance</option>
+                <option value="recent" selected>Newest first</option>
                 <option value="oldest">Oldest first</option>
                 <option value="title">Title A–Z</option>
                 <option value="artist">Artist A–Z</option>
@@ -41,5 +42,12 @@
     </div>
     <div id="active-filters"></div>
     <div id="results"></div>
-    <button id="more" class="secondary" type="button" hidden>Load more</button>
+    <button id="more" class="secondary load-more" type="button" hidden>Load more</button>
+    <details id="other-versions" hidden>
+        <summary>
+            <i data-icon="layers"></i>Other versions <span id="other-count"></span><i data-icon="chevron"></i>
+        </summary>
+        <div id="other-results"></div>
+        <button id="more-other" class="secondary load-more" type="button" hidden>Load more</button>
+    </details>
 </section>

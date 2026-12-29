@@ -67,6 +67,10 @@ class SearchFilters {
             input.type === 'checkbox' ? input.checked : input.value !== '');
     }
 
+    get searchAllVersions() {
+        return !!this.query.value.trim() && !byId('new-charts').checked;
+    }
+
     read() {
         const values = new FormData(this.form);
         return {
@@ -120,7 +124,7 @@ class SearchFilters {
         this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));
         this.setSelect('label', 'All labels', [...songs, ...charts].flatMap(item => item.labels));
 
-        // Keep only selections that exist in the new patch.
+        // Keep selections that still exist in the search scope.
         for (const input of this.form.querySelectorAll('input[name]')) {
             input.checked = previous.getAll(input.name).includes(input.value);
         }

@@ -5,16 +5,12 @@ class SongDetails {
     constructor(catalog, source) {
         this.catalog = catalog;
         this.source = source;
-        this.mixes = new Map(catalog.mixes.map(mix => [mix.id, mix]));
-        this.modes = new Map(catalog.modes.map(mode => [mode.code, mode.name]));
-        this.releases = new Map();
+        this.mixes = catalog.mixById;
+        this.modes = catalog.modeNames;
+        this.releases = catalog.releases;
         this.available = [];
-        for (const version of catalog.versions) {
-            const patch = catalog.patch(version.id);
-            const introduced = patch.introduced(source.history);
-            const release = {version, patch, introduced, mix: this.mixes.get(version.mixId)};
-            this.releases.set(version.id, release);
-            if (introduced !== null) this.available.push(release);
+        for (const release of this.releases.values()) {
+            if (release.patch.introduced(source.history) !== null) this.available.push(release);
         }
     }
 
@@ -22,8 +18,8 @@ class SongDetails {
         this.current = this.releases.get(version.id);
         this.lastSeen = this.available.find(({patch}) => patch.rootId === this.current.patch.rootId) ?? this.available[0];
         // Keep the last available artwork and song info without carrying charts into this patch.
-        const {patch, introduced} = this.isAvailable ? this.current : this.lastSeen ?? this.current;
-        this.song = new Song(this.source, patch, introduced);
+        const {patch} = this.isAvailable ? this.current : this.lastSeen ?? this.current;
+        this.song = new Song(this.source, patch, patch.introduced(this.source.history));
         this.activeCharts = this.isAvailable ? this.song.charts : [];
         this.titles = Array.from(patch.latestBy(this.source.titles, 'language').values());
         this.identifiers = patch.tags(this.source.identifiers);
@@ -32,7 +28,7 @@ class SongDetails {
     }
 
     get isAvailable() {
-        return this.current.introduced !== null;
+        return this.available.includes(this.current);
     }
 
     get until() {
@@ -94,7 +90,7 @@ class SongDetails {
         const {versionId, operation} = change;
         const withSong = !!chart && this.source.history.some(row =>
             row.versionId === versionId && row.operation === operation);
-        const songRemains = !!chart && operation === 'DELETE' && this.releases.get(versionId).introduced != null;
+        const songRemains = !!chart && operation === 'DELETE' && this.available.includes(this.releases.get(versionId));
         const gap = operation === 'REVIVE' ? this.returnGap(versionId, chart) : null;
         return {...change, isChart: !!chart, withSong, songRemains, gap};
     }
@@ -105,7 +101,7 @@ class SongDetails {
         const skipped = new Set();
         let previous = this.releases.get(current.version.parentId);
         while (previous) {
-            if (previous.introduced != null && (!chart || previous.patch.introduced(chart.history) != null)) {
+            if (this.available.includes(previous) && (!chart || previous.patch.introduced(chart.history) != null)) {
                 skipped.delete(previous.mix);
                 return {lastSeen: previous, mixes: skipped.size};
             }
@@ -160,7 +156,7 @@ class SongDetails {
                 // Show removed charts at their last playable rating on this branch.
                 const current = this.releases.get(versionId);
                 const release = operation === 'DELETE' ? this.releases.get(current.version.parentId) : current;
-                if (release?.introduced == null) continue;
+                if (!this.available.includes(release)) continue;
                 const charts = release.patch.charts(records);
                 if (charts.length) changes.push({versionId, operation, release, charts});
             }
