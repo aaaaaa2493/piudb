@@ -31,9 +31,9 @@
         <div class="version-picker">
             <span id="offline" role="status" hidden>Offline</span>
             <span id="mix-label" hidden>Game mix</span>
-            <div class="search-picker mix" th:insert="~{parts/search/picker :: control('mix', 'mixes', 'layers')}"></div>
+            <div class="search-picker mix" th:insert="~{parts/search/picker :: control('mix', 'mixes', 'layers', false)}"></div>
             <span id="patch-label" hidden>Game patch</span>
-            <div class="search-picker patch" th:insert="~{parts/search/picker :: control('patch', null, null)}"></div>
+            <div class="search-picker patch" th:insert="~{parts/search/picker :: control('patch', null, null, false)}"></div>
             <a id="patch-changes" class="icon-button" title="Patch changes" aria-label="Patch changes" hidden>
                 <i data-icon="changes"></i>
             </a>

@@ -269,6 +269,7 @@ kbd {
     font-weight: 550;
     gap: 6px;
     font-size: 12px;
+    overflow-wrap: anywhere;
 }
 .chip:hover { background: var(--tint-hover); }
 .chip .icon { height: 15px; width: 15px; }
@@ -333,9 +334,17 @@ legend { margin-bottom: 12px; color: var(--heading); font-size: 13px; font-weigh
 .check { gap: 10px; color: var(--secondary-text); font-size: 12px; font-weight: 500; }
 .check:hover { color: var(--strong); }
 .check small { color: var(--muted); margin-left: auto; font-size: 12px; }
-.check input { appearance: none; background: var(--panel); border: 1px solid var(--border-hover); height: 16px; width: 16px; border-radius: 4px; }
-.check input:checked { background: var(--accent); border-color: var(--accent); }
-.check input:checked::after {
+.check input, .picker-check {
+    appearance: none;
+    flex: none;
+    background: var(--panel);
+    border: 1px solid var(--border-hover);
+    height: 16px;
+    width: 16px;
+    border-radius: 4px;
+}
+.check input:checked, [aria-selected=true] .picker-check { background: var(--accent); border-color: var(--accent); }
+.check input:checked::after, [aria-selected=true] .picker-check::after {
     content: "";
     display: block;
     margin: 2px 0 0 4px;
@@ -384,6 +393,16 @@ legend { margin-bottom: 12px; color: var(--heading); font-size: 13px; font-weigh
 .picker-menu [role=option].active, .picker-menu [role=option]:hover { background: var(--hover); }
 .picker-menu [aria-selected=true] { color: var(--accent); font-weight: 600; }
 .picker-menu [role=status] { padding: 6px 12px 14px; text-align: center; }
+.picker-menu [aria-multiselectable=true] [role=option] { justify-content: flex-start; }
+.picker-check { margin-right: 10px; }
+.picker-actions { display: flex; flex: none; justify-content: space-between; border-top: 1px solid var(--line); }
+.picker-menu.above .picker-actions { border-top: 0; border-bottom: 1px solid var(--line); }
+.picker-actions button { padding: 10px 14px; font-size: 12px; font-weight: 600; }
+.picker-actions button:focus-visible { outline-offset: -3px; border-radius: 9px; }
+.picker-clear { color: var(--muted); }
+.picker-clear:hover:enabled { color: var(--text); }
+.picker-done { color: var(--accent); }
+.picker-done:hover { text-decoration: underline; }
 .version-picker .picker-menu { border-radius: 10px; }
 .version-picker .picker-menu .search {
     height: 40px;

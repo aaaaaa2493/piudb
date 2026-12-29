@@ -69,12 +69,13 @@ class SearchFilters {
 
     clear(input) {
         if (input.type === 'checkbox') input.checked = false;
+        else if (input instanceof HTMLOptionElement) input.selected = false;
         else input.value = '';
     }
 
     controls() {
-        return [...this.form.querySelectorAll('input:not([type=search]), select')].filter(input =>
-            input.type === 'checkbox' ? input.checked : input.value !== '');
+        return [...this.form.querySelectorAll('input[type=checkbox]:checked, input[type=number], option:checked')]
+            .filter(input => input.value !== '');
     }
 
     apply(changed) {
@@ -122,10 +123,10 @@ class SearchFilters {
             cuts: new Set(values.getAll('cut')),
             minBpm: byId('min-bpm').value ? byId('min-bpm').valueAsNumber : null,
             maxBpm: byId('max-bpm').value ? byId('max-bpm').valueAsNumber : null,
-            artist: byId('artist').value,
-            stepmaker: byId('stepmaker').value,
-            visual: byId('visual').value,
-            label: byId('label').value,
+            artists: new Set(values.getAll('artist')),
+            stepmakers: new Set(values.getAll('stepmaker')),
+            visuals: new Set(values.getAll('visual')),
+            labels: new Set(values.getAll('label')),
             newCharts: this.newCharts.checked,
         };
     }
@@ -141,7 +142,7 @@ class SearchFilters {
             if (input.id === 'new-charts') label = 'New charts';
             if (input.name === 'level') label = `Lv. ${label}`;
             if (input.name === 'mode') label = input.closest('label').title;
-            if (input.matches('.search-picker select')) label = `${byId(input.id + '-label').textContent}: ${label}`;
+            if (input instanceof HTMLOptionElement) label = `${byId(input.parentElement.id + '-label').textContent}: ${label}`;
             return HtmlPresets.chip(index, label);
         }).join('');
         this.form.querySelector('.reset').disabled = this.manualScope === null && !controls.length && !this.query.value;
@@ -166,18 +167,19 @@ class SearchFilters {
             .map(level => HtmlPresets.checkbox('level', level, `<span>${level}</span>`, 'level')).join('');
         this.setChecks('categories', 'category', songs);
         this.setChecks('cuts', 'cut', songs);
-        this.setSelect('artist', 'All artists', songs.flatMap(song => song.artists));
-        this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));
-        this.setSelect('visual', 'All song visuals', songs.flatMap(song => song.visualArtists));
-        this.setSelect('label', 'All labels', [...songs, ...charts].flatMap(item => item.labels));
+        this.setSelect('artist', songs.flatMap(song => song.artists));
+        this.setSelect('stepmaker', charts.flatMap(chart => chart.stepmakers));
+        this.setSelect('visual', songs.flatMap(song => song.visualArtists));
+        this.setSelect('label', [...songs, ...charts].flatMap(item => item.labels));
 
         // Keep selections that still exist in the search scope.
         for (const input of this.form.querySelectorAll('input[type=checkbox][name]')) {
             input.checked = previous.getAll(input.name).includes(input.value);
         }
-        for (const select of this.form.querySelectorAll('select')) {
-            select.value = previous.get(select.name) ?? '';
-            if (select.selectedIndex < 0) select.selectedIndex = 0;
+        for (const picker of this.pickers) {
+            picker.close();
+            const selected = new Set(previous.getAll(picker.select.name));
+            for (const option of picker.select.options) option.selected = selected.has(option.value);
         }
     }
 
@@ -192,11 +194,10 @@ class SearchFilters {
         byId(id).parentElement.hidden = counts.size === 0;
     }
 
-    setSelect(id, placeholder, values) {
+    setSelect(id, values) {
         const select = byId(id);
         const options = [...new Set(values)].sort(CatalogSearch.collator.compare);
-        select.innerHTML = `<option value="">${placeholder}</option>`
-            + HtmlPresets.options(options, value => value, value => value);
+        select.innerHTML = HtmlPresets.options(options, value => value, value => value);
         select.closest('fieldset').hidden = !options.length;
     }
 }

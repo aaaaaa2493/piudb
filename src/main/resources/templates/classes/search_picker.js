@@ -10,6 +10,7 @@ class SearchPicker {
         this.list = this.menu.querySelector('[role=listbox]');
         this.focusTarget = this.search ?? this.list;
         this.empty = this.menu.querySelector('[role=status]');
+        this.clear = this.menu.querySelector('.picker-clear');
 
         this.trigger.addEventListener('click', event => {
             if (this.menu.hidden) this.open(event.detail === 0 || !matchMedia('(pointer: coarse)').matches);
@@ -25,6 +26,15 @@ class SearchPicker {
             const option = event.target.closest('[role=option]');
             if (option) this.choose(option);
         });
+        if (select.multiple) {
+            this.clear.addEventListener('click', () => {
+                select.selectedIndex = -1;
+                this.search.value = '';
+                this.filter();
+                this.notify();
+            });
+            this.menu.querySelector('.picker-done').addEventListener('click', () => this.finish());
+        }
         root.addEventListener('keydown', event => this.handleKey(event));
         const closeOutside = event => {
             if (!this.menu.hidden && !root.contains(event.target)) this.close();
@@ -34,9 +44,15 @@ class SearchPicker {
     }
 
     sync() {
-        this.close();
+        if (!this.select.multiple) this.close();
         this.trigger.disabled = this.select.disabled;
-        this.trigger.querySelector('span').textContent = this.select.selectedOptions[0]?.label ?? '';
+        const selected = this.select.selectedOptions;
+        this.trigger.querySelector('span').textContent = selected.length > 1
+            ? `${selected.length} selected` : selected[0]?.label ?? this.select.dataset.placeholder ?? '';
+        if (this.select.multiple) {
+            this.clear.disabled = !selected.length;
+            this.trigger.title = Array.from(selected, option => option.label).join(', ');
+        }
     }
 
     open(focusSearch) {
@@ -56,13 +72,21 @@ class SearchPicker {
         this.trigger.setAttribute('aria-expanded', 'false');
     }
 
+    finish() {
+        this.close();
+        this.trigger.focus({preventScroll: true});
+    }
+
     filter() {
         const query = CatalogSearch.normalize(this.search?.value ?? '');
         const options = Array.from(this.select.options).filter(option =>
             !query || (option.value && CatalogSearch.normalize(option.label).includes(query)));
+        // Keep checked options together on reopen, without moving rows as the user clicks.
+        if (this.select.multiple) options.sort((a, b) => Number(b.selected) - Number(a.selected));
         this.list.innerHTML = options.map(option =>
             `<div role="option" id="${this.select.id}-option-${option.index}" data-index="${option.index}"
-                  aria-selected="${option.selected}">${Fmt.escape(option.label)}${option.selected ? Icons.svg('check') : ''}</div>`
+                  aria-selected="${option.selected}">${this.select.multiple ? '<span class="picker-check"></span>' : ''}
+                ${Fmt.escape(option.label)}${!this.select.multiple && option.selected ? Icons.svg('check') : ''}</div>`
         ).join('');
         if (this.empty) this.empty.hidden = options.length > 0;
         this.highlight(this.list.querySelector('[aria-selected=true]') ?? this.list.firstElementChild);
@@ -81,11 +105,21 @@ class SearchPicker {
     }
 
     choose(option) {
-        this.close();
-        this.trigger.focus({preventScroll: true});
         const index = Number(option.dataset.index);
-        if (this.select.selectedIndex === index) return;
-        this.select.selectedIndex = index;
+        if (this.select.multiple) {
+            const item = this.select.options[index];
+            item.selected = !item.selected;
+            option.setAttribute('aria-selected', String(item.selected));
+            this.highlight(option);
+        } else {
+            this.finish();
+            if (this.select.selectedIndex === index) return;
+            this.select.selectedIndex = index;
+        }
+        this.notify();
+    }
+
+    notify() {
         this.select.dispatchEvent(new Event('input', {bubbles: true}));
         this.select.dispatchEvent(new Event('change', {bubbles: true}));
     }
@@ -100,8 +134,7 @@ class SearchPicker {
         } else if (!this.menu.hidden && event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            this.close();
-            this.trigger.focus({preventScroll: true});
+            this.finish();
         } else if (event.target === this.list && (event.key === 'Home' || event.key === 'End')) {
             event.preventDefault();
             this.highlight(event.key === 'Home' ? this.list.firstElementChild : this.list.lastElementChild);

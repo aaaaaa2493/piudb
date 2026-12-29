@@ -132,19 +132,20 @@ class CatalogSearch {
         const query = CatalogSearch.normalize(filters.query);
         const words = CatalogSearch.wordMatchers(query);
         const matches = [];
+        const matchesAny = (selected, values) => !selected.size || values.some(value => selected.has(value));
         const needsChart = section === 'charts' || filters.modes.size || filters.levels.size
-            || filters.stepmaker || filters.newCharts;
+            || filters.stepmakers.size || filters.newCharts;
         if (filters.minBpm != null && filters.maxBpm != null && filters.minBpm > filters.maxBpm) return matches;
         for (const {song, titles, fields, charts} of this.entries) {
             if (filters.categories.size && !filters.categories.has(song.category)) continue;
             if (filters.cuts.size && !filters.cuts.has(song.cut)) continue;
-            if (filters.artist && !song.artists.includes(filters.artist)) continue;
-            if (filters.visual && !song.visualArtists.includes(filters.visual)) continue;
+            if (!matchesAny(filters.artists, song.artists)) continue;
+            if (!matchesAny(filters.visuals, song.visualArtists)) continue;
             if (filters.minBpm != null && (!song.bpmMax || song.bpmMax < filters.minBpm)) continue;
             if (filters.maxBpm != null && (!song.bpmMin || song.bpmMin > filters.maxBpm)) continue;
 
             const chartWords = words.filter(test => !test(fields));
-            const songLabel = !filters.label || song.labels.includes(filters.label);
+            const songLabel = matchesAny(filters.labels, song.labels);
             const relevance = CatalogSearch.relevance(titles, query, words, chartWords);
             if (!needsChart && songLabel && !chartWords.length) {
                 matches.push(this.songMatch(song, relevance));
@@ -156,8 +157,8 @@ class CatalogSearch {
                 const chart = entry.chart;
                 if (filters.modes.size && !filters.modes.has(chart.mode)) continue;
                 if (filters.levels.size && !filters.levels.has(Fmt.level(chart.level))) continue;
-                if (filters.stepmaker && !chart.stepmakers.includes(filters.stepmaker)) continue;
-                if (!songLabel && !chart.labels.includes(filters.label)) continue;
+                if (!matchesAny(filters.stepmakers, chart.stepmakers)) continue;
+                if (!songLabel && !matchesAny(filters.labels, chart.labels)) continue;
                 if (filters.newCharts && chart.introduced !== this.version.id) continue;
                 if (!chartWords.every(test => test(entry.fields))) continue;
 

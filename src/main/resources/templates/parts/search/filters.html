@@ -47,13 +47,7 @@
         <fieldset th:replace="~{parts/search/picker :: picker('artist', 'Artist', 'artists')}"></fieldset>
         <fieldset th:replace="~{parts/search/picker :: picker('stepmaker', 'Stepmaker', 'stepmakers')}"></fieldset>
         <fieldset th:replace="~{parts/search/picker :: picker('visual', 'Song visuals', 'song visuals')}"></fieldset>
-        <fieldset>
-            <legend>Label</legend>
-            <label class="picker">
-                <select id="label" name="label" aria-label="Label"></select>
-                <i data-icon="chevron"></i>
-            </label>
-        </fieldset>
+        <fieldset th:replace="~{parts/search/picker :: picker('label', 'Label', 'labels')}"></fieldset>
         <label class="check">
             <input id="new-charts" type="checkbox">
             New charts in this patch
