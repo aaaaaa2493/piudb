@@ -3,8 +3,7 @@
 class SongPresets {
     static languages = {en: 'English', kr: 'Korean', jp: 'Japanese'};
     static operations = {
-        INSERT: 'Introduced', DELETE: 'Removed', UPDATE: 'Updated',
-        EXISTS: 'Available', REVIVE: 'Revived', CROSS: 'Crossed over',
+        UPDATE: 'Updated', EXISTS: 'Available', REVIVE: 'Revived', CROSS: 'Crossed over',
     };
     static chartChanges = {
         INSERT: {icon: 'added', label: 'Added'},
@@ -249,9 +248,15 @@ class SongPresets {
                 </div>`;
     }
 
+    static historyValue({operation, previous}, text) {
+        const value = Fmt.escape(text);
+        if (previous) return `<span class="muted">${Fmt.escape(previous.name)}</span>${Icons.svg('arrow')}${value}`;
+        if (operation === 'DELETE') return `<del>${value}</del>`;
+        if (!operation || operation === 'INSERT') return value;
+        return `${Fmt.escape(this.operations[operation] ?? operation)} · ${value}`;
+    }
+
     static event({type, row, card}, patch) {
-        const operation = this.operations[row.operation] ?? row.operation;
-        const prefix = operation && row.operation !== 'INSERT' ? `${Fmt.escape(operation)} · ` : '';
         let value;
         switch (type) {
             case 'Appearance': return this.availability(row);
@@ -261,15 +266,10 @@ class SongPresets {
             case 'BPM': value = Fmt.bpm({bpmMin: row.min, bpmMax: row.max}); break;
             case 'Category': value = Fmt.escape(row.name); break;
             case 'Game ID':
-            case 'Label':
-                value = Fmt.escape(row.name);
-                if (row.previous) value = `<span class="muted">${Fmt.escape(row.previous.name)}</span>${Icons.svg('arrow')}${value}`;
-                else if (row.operation === 'DELETE') value = `<del>${value}</del>`;
-                else value = prefix + value;
-                break;
+            case 'Label': value = this.historyValue(row, row.name); break;
             case 'Artwork':
                 value = `<button type="button" class="open-art">${HtmlPresets.artwork(patch.artwork(card))}
-                    ${prefix}${Fmt.escape(card.file)}</button>`;
+                    ${this.historyValue(row, card.file)}</button>`;
                 break;
         }
         const label = type === 'Rating' && row.previous ? 'Rerate' : type;
