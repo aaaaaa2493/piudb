@@ -20,17 +20,21 @@ public class ArtworkService {
         catalog.mixes().forEach(mix -> mixes.put(mix.id(), mix));
     }
 
-    public Optional<Path> avif(Integer mixId, String filename, boolean large) throws IOException {
+    public Optional<Path> avif(Integer mixId, String series, String filename, boolean large) throws IOException {
         var mix = mixes.get(mixId);
         if (mixId != null && mix == null) {
             return Optional.empty();
         }
-        return artwork.avif(mix == null ? null : mix.name(), filename, large);
+        var folder = mix == null ? "" : mix.name();
+        return artwork.avif(series == null ? folder : folder + "/" + series, filename, large);
     }
 
-    public Optional<Path> png(Integer mixId, String filename, boolean large) throws IOException {
+    public Optional<Path> png(Integer mixId, String series, String filename, boolean large) throws IOException {
         if (mixId != null && !mixes.containsKey(mixId)) {
             return Optional.empty();
+        }
+        if (series != null) {
+            return artwork.png(mixes.get(mixId).name() + "/" + series, filename, large);
         }
         // Cached catalogs may still request a variant that has since been removed.
         for (Mix mix = mixes.get(mixId); mix != null && artwork.hasVariants(mix.name()); mix = mixes.get(mix.parentId())) {
@@ -39,6 +43,6 @@ public class ArtworkService {
                 return variant;
             }
         }
-        return artwork.png(null, filename, large);
+        return artwork.png("", filename, large);
     }
 }

@@ -53,8 +53,7 @@ def fix_png_window(source, destination):
     raise ValueError(f"Invalid PNG data: {source}")
 
 
-def generate(artwork, source, force):
-    relative = source.relative_to(artwork / "card_big")
+def generate(artwork, relative, source, force):
     large = artwork / "avif_card_big" / relative.with_suffix(".avif")
     thumbnail = artwork / "avif_card" / relative.with_suffix(".avif")
     png = artwork / "card" / relative
@@ -102,34 +101,39 @@ def generate(artwork, source, force):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artwork", type=Path, default=Path(os.getenv("PIUDB_ARTWORK", DEFAULT_ARTWORK)),
-                        help="Directory containing card_big (default: PIUDB_ARTWORK or project artwork/)")
+                        help="Directory containing card_big and optional card_big_new (default: PIUDB_ARTWORK or project artwork/)")
     parser.add_argument("--force", action="store_true", help="Regenerate all sizes, including up-to-date files")
     parser.add_argument("--jobs", type=int, default=min(6, os.cpu_count() or 1), help="Parallel conversions")
     args = parser.parse_args()
     artwork = args.artwork.resolve()
-    source_dir = artwork / "card_big"
-    if not source_dir.is_dir():
-        parser.error(f"Missing directory: {source_dir}")
+    roots = [artwork / "card_big", artwork / "card_big_new"]
+    if not any(root.is_dir() for root in roots):
+        parser.error(f"Missing card_big or card_big_new in {artwork}")
     if not shutil.which("magick"):
         parser.error("ImageMagick 7 with AVIF support is required (magick).")
     if args.jobs < 1:
         parser.error("--jobs must be positive.")
 
-    sources = sorted(p for p in source_dir.rglob("*.png") if p.is_file() and not p.is_symlink())
-    print(f"Found {len(sources)} PNG covers in {source_dir}", flush=True)
+    # Resolve overrides before starting workers so each output has a single writer.
+    sources = {}
+    for root in roots:
+        for path in root.rglob("*.png"):
+            if path.is_file() and not path.is_symlink():
+                sources[path.relative_to(root)] = path
+    print(f"Found {len(sources)} PNG covers in {artwork}", flush=True)
     os.environ["MAGICK_THREAD_LIMIT"] = "1"
     os.environ["OMP_NUM_THREADS"] = "1"
 
-    def convert(source):
+    def convert(relative):
         try:
-            return generate(artwork, source, args.force)
+            return generate(artwork, relative, sources[relative], args.force)
         except (OSError, RuntimeError, ValueError) as error:
             print(error, file=sys.stderr)
             return None
 
     large = thumbnails = pngs = failed = 0
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for index, result in enumerate(pool.map(convert, sources), 1):
+        for index, result in enumerate(pool.map(convert, sorted(sources)), 1):
             if result is None:
                 failed += 1
                 continue

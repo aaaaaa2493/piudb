@@ -62,8 +62,9 @@ class HtmlPresets {
     static artworkUrl(image, large, avif = false) {
         const folder = (avif ? 'avif_' : '') + (large ? 'card_big' : 'card');
         const mix = image.mixId != null ? `${image.mixId}/` : '';
+        const series = image.series ? `${image.series}/` : '';
         const file = avif ? image.file.replace(/\.png$/, '.avif') : image.file;
-        return `/img/${folder}/${mix}${encodeURIComponent(file)}`;
+        return `/img/${folder}/${mix}${series}${encodeURIComponent(file)}`;
     }
 
     static artwork(image, large = false) {

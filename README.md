@@ -21,6 +21,7 @@ piudb/
     artwork/
         card/
         card_big/
+        card_big_new/    (optional)
         avif_card/
         avif_card_big/
 ```
@@ -39,11 +40,19 @@ Copy `card_big/` from `2493.ru-sources/src/main/resources/static/img/` directly 
 | Directory | Contents |
 | --- | --- |
 | `artwork/card_big/` | Original PNG covers named as in the catalog. |
+| `artwork/card_big_new/` | Optional additional originals, with the same directory structure. |
 | `artwork/card_big/XX/`, `artwork/card_big/Phoenix/`, `artwork/card_big/Phoenix 2/` | Widescreen variants. |
+| `artwork/card_big/Phoenix/1.x/`, `artwork/card_big/Phoenix/2.x/` | Covers introduced in Phoenix v1.x or v2.x. |
 | `artwork/card/`, `artwork/avif_card/` | Matching PNG and AVIF thumbnails. |
 | `artwork/avif_card_big/` | Full-size AVIF covers. |
 
-The original PNGs define the available artwork. PIUDB selects the nearest widescreen variant on the patch's branch, then the default cover. If the only original for a filename is in a mix directory, PIUDB uses that file. The site ignores `legacy/`.
+The server and generator read `card_big/` and `card_big_new/` together. If both contain a PNG at the same relative path, `card_big_new/` takes priority. Neither directory needs to be moved or merged.
+
+At startup the server combines the PNG folders and SQLite card assignments in memory. Each image in `/api/catalog` has its own `cards` entry and history. Replacements use the same `DELETE` and `INSERT` operations as database records. If the song is absent, its artwork changes when it returns. The SQLite file stays read-only.
+
+PIUDB selects the latest cover on the patch's branch, then the default cover. A lone mix-wide original can also supply artwork on other branches. The site ignores `legacy/`.
+
+For example, `Phoenix/1.x/275.png` applies from v1.00.1 and `Phoenix/2.x/275.png` replaces it from v2.00.0. Use `Phoenix/` for covers shared across the mix. A series-specific cover takes precedence when both start in the same patch. `Phoenix 2/` is a separate mix and inherits the latest Phoenix cover until it supplies its own.
 
 The browser prefers AVIF. If AVIF is unsupported, missing or fails to load, it uses the matching PNG for the same mix and size. If a PNG thumbnail has not been generated yet, the server serves its original PNG.
 
@@ -59,9 +68,9 @@ Install Python 3 and ImageMagick 7 with AVIF encoding support (`magick` on `PATH
 python3 scripts/generate_avif.py
 ```
 
-All three output directories mirror `artwork/card_big/` recursively, including mix subdirectories. Each original PNG supplies the full-size AVIF and a single Lanczos resize for both thumbnails. Thumbnails keep the aspect ratio and have a maximum width of 512 pixels, without cropping or upscaling. AVIF uses quality 70, speed 5, 4:4:4 and sRGB.
+All three output directories mirror the combined original paths, including mix and series subdirectories. Each original PNG supplies the full-size AVIF and a single Lanczos resize for both thumbnails. Thumbnails keep the aspect ratio and have a maximum width of 512 pixels, without cropping or upscaling. AVIF uses quality 70, speed 5, 4:4:4 and sRGB.
 
-The script skips each output at least as new as its source. Use `--force` to rebuild everything, `--jobs 2` to limit parallel work, or `--artwork /path/to/artwork` to override `PIUDB_ARTWORK`. Keep the source PNGs alongside the generated files.
+The script skips each output at least as new as its source. Use `--force` to rebuild everything when switching to an older source at the same path, `--jobs 2` to limit parallel work, or `--artwork /path/to/artwork` to override `PIUDB_ARTWORK`. Keep the source PNGs alongside the generated files.
 
 ## Update the catalog
 

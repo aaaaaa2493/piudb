@@ -22,10 +22,11 @@ import java.util.regex.Pattern;
 public class ArtworkRepository {
     private static final Pattern PNG = Pattern.compile("[a-zA-Z0-9_-]+\\.png");
     private static final Pattern AVIF = Pattern.compile("[a-zA-Z0-9_-]+\\.avif");
-    private static final List<String> WIDESCREEN_MIXES = List.of("XX", "Phoenix", "Phoenix 2");
+    private static final List<String> VARIANT_FOLDERS = List.of("XX", "Phoenix", "Phoenix/1.x", "Phoenix/2.x", "Phoenix 2");
 
     private final Path cards;
     private final Path bigCards;
+    private final Path newBigCards;
     private final Path avifCards;
     private final Path avifBigCards;
     private final List<Path> coverDirectories;
@@ -34,25 +35,28 @@ public class ArtworkRepository {
         var root = Path.of(artwork).toAbsolutePath().normalize();
         cards = root.resolve("card");
         bigCards = root.resolve("card_big");
+        newBigCards = root.resolve("card_big_new");
         avifCards = root.resolve("avif_card");
         avifBigCards = root.resolve("avif_card_big");
         coverDirectories = new ArrayList<>();
-        for (var directory : List.of(bigCards, avifCards, avifBigCards)) {
+        for (var directory : List.of(bigCards, newBigCards, avifCards, avifBigCards)) {
             coverDirectories.add(directory);
-            WIDESCREEN_MIXES.forEach(name -> coverDirectories.add(directory.resolve(name)));
+            VARIANT_FOLDERS.forEach(name -> coverDirectories.add(directory.resolve(name)));
         }
     }
 
-    public boolean hasVariants(String mix) {
-        return WIDESCREEN_MIXES.contains(mix);
+    public boolean hasVariants(String folder) {
+        return VARIANT_FOLDERS.contains(folder);
     }
 
-    public Optional<Path> png(String mix, String filename, boolean large) throws IOException {
-        if (mix != null && !hasVariants(mix)) {
+    public Optional<Path> png(String folder, String filename, boolean large) throws IOException {
+        if (!folder.isEmpty() && !hasVariants(folder)) {
             return Optional.empty();
         }
-        var folder = mix == null ? "" : mix;
-        var original = find(bigCards.resolve(folder), filename, PNG);
+        var original = find(newBigCards.resolve(folder), filename, PNG);
+        if (original.isEmpty()) {
+            original = find(bigCards.resolve(folder), filename, PNG);
+        }
         if (large || original.isEmpty()) {
             return original;
         }
@@ -60,15 +64,11 @@ public class ArtworkRepository {
         return thumbnail.isPresent() ? thumbnail : original;
     }
 
-    public Optional<Path> avif(String mix, String filename, boolean large) throws IOException {
-        var directory = large ? avifBigCards : avifCards;
-        if (mix != null) {
-            if (!hasVariants(mix)) {
-                return Optional.empty();
-            }
-            directory = directory.resolve(mix);
+    public Optional<Path> avif(String folder, String filename, boolean large) throws IOException {
+        if (!folder.isEmpty() && !hasVariants(folder)) {
+            return Optional.empty();
         }
-        return find(directory, filename, AVIF);
+        return find((large ? avifBigCards : avifCards).resolve(folder), filename, AVIF);
     }
 
     private Optional<Path> find(Path directory, String filename, Pattern pattern) throws IOException {
@@ -94,16 +94,17 @@ public class ArtworkRepository {
         return times;
     }
 
-    public Map<String, Avif> coverFiles(String mix) throws IOException {
-        if (mix != null && !hasVariants(mix)) {
+    public Map<String, Avif> coverFiles(String folder) throws IOException {
+        if (!folder.isEmpty() && !hasVariants(folder)) {
             return Map.of();
         }
-        var folder = mix == null ? "" : mix;
+        Set<String> originals = new HashSet<>(files(bigCards.resolve(folder), PNG));
+        originals.addAll(files(newBigCards.resolve(folder), PNG));
         Set<String> thumbnails = files(avifCards.resolve(folder), AVIF);
         Set<String> large = files(avifBigCards.resolve(folder), AVIF);
         Map<String, Avif> covers = new HashMap<>();
         // PNGs define the artwork history. Generated copies belong to that exact variant.
-        for (var png : files(bigCards.resolve(folder), PNG)) {
+        for (var png : originals) {
             var avif = png.substring(0, png.lastIndexOf('.')) + ".avif";
             covers.put(png, new Avif(thumbnails.contains(avif), large.contains(avif)));
         }

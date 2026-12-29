@@ -30,17 +30,21 @@ public class ArtworkController {
     }
 
     @GetMapping({"/{folder:card|card_big}/{filename}",
-            "/{folder:card|card_big}/{mixId:[0-9]{1,9}}/{filename}"})
+            "/{folder:card|card_big}/{mixId:[0-9]{1,9}}/{filename}",
+            "/{folder:card|card_big}/{mixId:[0-9]{1,9}}/{series:[0-9]+\\.x}/{filename}"})
     public ResponseEntity<Resource> png(@PathVariable String folder, @PathVariable(required = false) Integer mixId,
+                                        @PathVariable(required = false) String series,
                                         @PathVariable String filename) throws IOException {
-        return image(artwork.png(mixId, filename, folder.equals("card_big")), MediaType.IMAGE_PNG);
+        return image(artwork.png(mixId, series, filename, folder.equals("card_big")), MediaType.IMAGE_PNG);
     }
 
     @GetMapping({"/{folder:avif_card|avif_card_big}/{filename}",
-            "/{folder:avif_card|avif_card_big}/{mixId:[0-9]{1,9}}/{filename}"})
+            "/{folder:avif_card|avif_card_big}/{mixId:[0-9]{1,9}}/{filename}",
+            "/{folder:avif_card|avif_card_big}/{mixId:[0-9]{1,9}}/{series:[0-9]+\\.x}/{filename}"})
     public ResponseEntity<Resource> avif(@PathVariable String folder, @PathVariable(required = false) Integer mixId,
+                                         @PathVariable(required = false) String series,
                                          @PathVariable String filename) throws IOException {
-        return image(artwork.avif(mixId, filename, folder.equals("avif_card_big")), AVIF);
+        return image(artwork.avif(mixId, series, filename, folder.equals("avif_card_big")), AVIF);
     }
 
     private ResponseEntity<Resource> image(Optional<Path> file, MediaType type) throws IOException {

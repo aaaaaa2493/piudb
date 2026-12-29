@@ -34,13 +34,13 @@ public record Catalog(List<Mix> mixes, List<Version> versions, List<Mode> modes,
 
     public record Category(int versionId, String name) {}
 
-    public record Card(String file, List<Change> history, boolean hasLarge, List<Cover> covers, Avif avif) {
+    public record Card(String file, List<Change> history, boolean hasLarge,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Integer mixId,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String series, Avif avif) {
         public Card(String file, List<Change> history) {
-            this(file, history, false, List.of(), null);
+            this(file, history, false, null, null, null);
         }
     }
-
-    public record Cover(int versionId, int mixId, Avif avif) {}
 
     public record Avif(boolean thumbnail, boolean large) {}
 

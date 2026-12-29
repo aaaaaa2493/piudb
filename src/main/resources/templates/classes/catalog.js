@@ -90,12 +90,8 @@ class CatalogPatch {
             .map(tag => tag.name);
     }
 
-    artwork(card) {
-        if (!card) return null;
-        const variants = card.covers ?? [];
-        // Some filenames have just one full-size source, stored in a mix directory.
-        const variant = !card.hasLarge && variants.length === 1 ? variants[0] : this.latest(variants);
-        return new Artwork(card, variant);
+    songArtwork(cards) {
+        return cards.find(card => this.introduced(card.history) !== null) ?? cards[0];
     }
 
     introduced(history) {
@@ -133,19 +129,10 @@ class CatalogPatch {
     }
 }
 
-class Artwork {
-    constructor(card, variant) {
-        this.file = card.file;
-        this.mixId = variant?.mixId;
-        this.avif = (variant ?? card).avif;
-    }
-}
-
 class Song {
     constructor(song, patch, introduced) {
         const titles = patch.latestBy(song.titles, 'language');
         const bpm = patch.latest(song.bpms);
-        const card = song.cards.find(card => patch.introduced(card.history) !== null) ?? song.cards[0];
 
         this.id = song.id;
         this.title = titles.get('en')?.text ?? song.title;
@@ -156,7 +143,7 @@ class Song {
         this.category = patch.latest(song.categories)?.name ?? '';
         this.bpmMin = bpm?.min ?? null;
         this.bpmMax = bpm?.max ?? null;
-        this.artwork = patch.artwork(card);
+        this.artwork = patch.songArtwork(song.cards);
         this.identifier = patch.tags(song.identifiers)[0] ?? '';
         this.labels = patch.tags(song.labels);
         this.introduced = introduced;

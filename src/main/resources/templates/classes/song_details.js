@@ -171,10 +171,10 @@ class SongDetails {
 
     history(chart = null) {
         const groups = new Map();
-        const add = (type, rows, card) => {
+        const add = (type, rows) => {
             for (const row of rows) {
                 if (!groups.has(row.versionId)) groups.set(row.versionId, []);
-                groups.get(row.versionId).push({type, row, card});
+                groups.get(row.versionId).push({type, row});
             }
         };
         const item = chart ?? this.source;
@@ -186,7 +186,9 @@ class SongDetails {
             add('BPM', item.bpms);
             add('Category', item.categories);
             add('Game ID', this.identifierChanges());
-            for (const card of item.cards) add('Artwork', card.history, card);
+            // Within one patch, show the retired cover before its replacement.
+            const artwork = item.cards.flatMap(card => card.history.map(row => ({...row, card})));
+            add('Artwork', artwork.sort((a, b) => Number(b.operation === 'DELETE') - Number(a.operation === 'DELETE')));
         }
         add('Label', item.labels);
         if (!chart) add('Charts', this.chartChanges());

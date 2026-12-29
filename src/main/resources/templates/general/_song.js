@@ -168,6 +168,7 @@ class SongPresets {
                                 <option value="">All events</option>
                                 <option value="Appearance">Availability</option>
                                 <option>Song</option>
+                                <option>Artwork</option>
                                 <option>Charts</option>
                             </select>${Icons.svg('chevron')}
                         </label>
@@ -182,7 +183,7 @@ class SongPresets {
                 <button type="button" data-patch="${release.version.id}" aria-current="${release === details.current}">
                     ${this.release(release)} ${Icons.svg('arrow')}
                 </button>
-                <div>${events.map(event => this.event(event, release.patch)).join('')}</div>
+                <div>${events.map(event => this.event(event, details)).join('')}</div>
             </div>`).join('')}</div>`;
     }
 
@@ -256,7 +257,13 @@ class SongPresets {
         return `${Fmt.escape(this.operations[operation] ?? operation)} · ${value}`;
     }
 
-    static event({type, row, card}, patch) {
+    static artworkName(details, image) {
+        if (image.mixId == null) return 'Original';
+        const mix = details.mixes.get(image.mixId).name;
+        return image.series ? `${mix} ${image.series}` : mix;
+    }
+
+    static event({type, row}, details) {
         let value;
         switch (type) {
             case 'Appearance': return this.availability(row);
@@ -268,9 +275,11 @@ class SongPresets {
             case 'Game ID':
             case 'Label': value = this.historyValue(row, row.name); break;
             case 'Artwork': {
-                const image = patch.artwork(card);
-                value = `<button type="button" class="open-art" data-original="${HtmlPresets.artworkUrl(image, true)}">
-                    ${HtmlPresets.artwork(image)}${this.historyValue(row, card.file)}</button>`;
+                const {card} = row;
+                const title = Fmt.escape(`${this.artworkName(details, card)} · ${card.file}`);
+                value = `<button type="button" class="open-art" data-original="${HtmlPresets.artworkUrl(card, true)}"
+                            title="${title}" aria-label="Enlarge ${title}">
+                        ${HtmlPresets.artwork(card)}${this.historyValue(row, card.file)}</button>`;
                 break;
             }
         }
@@ -283,19 +292,22 @@ class SongPresets {
     static artwork(details) {
         const items = [];
         const selected = details.song.artwork;
+        const groups = new Map();
         for (const card of details.source.cards) {
+            if (!groups.has(card.file)) groups.set(card.file, []);
+            groups.get(card.file).push(card);
+        }
+        for (const [file, cards] of groups) {
             const add = (name, image, large = true) => {
-                const current = HtmlPresets.artworkUrl(selected, true) === HtmlPresets.artworkUrl(image, large);
+                const current = large && image === selected;
                 items.push(`<figure>${this.preview(image, name, large)}
                     <figcaption>${Fmt.escape(name)}${current ? '<span>Selected</span>' : ''}</figcaption>
-                    <small>${Fmt.escape(card.file)} <span class="file-size"></span></small></figure>`);
+                    <small>${Fmt.escape(file)} <span class="file-size"></span></small></figure>`);
             };
-            const variants = new Map((card.covers ?? []).map(cover => [cover.mixId, cover]));
-            for (const [id, variant] of variants) {
-                add(details.mixes.get(id).name, new Artwork(card, variant));
+            for (const card of cards.slice().reverse()) {
+                if (card.hasLarge) add(this.artworkName(details, card), card);
             }
-            if (card.hasLarge) add('Original', new Artwork(card));
-            add('Thumbnail', selected.file === card.file ? selected : details.current.patch.artwork(card), false);
+            add('Thumbnail', selected.file === file ? selected : details.current.patch.songArtwork(cards), false);
         }
         return items.length ? `<div class="artwork-grid">${items.join('')}</div>` : '<div class="song-empty">No artwork recorded.</div>';
     }
