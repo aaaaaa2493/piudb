@@ -139,9 +139,20 @@ class SongPresets {
                 </div>`;
     }
 
-    static chartDetail(details, {record}) {
+    static chartDetail(details, {record, chart}) {
         const history = details.history(record);
-        return `<strong class="chart-detail-head">Chart #${record.id}</strong>
+        const {title, cut} = details.song;
+        const variant = cut !== 'Arcade' && !title.toLowerCase().includes(cut.toLowerCase()) ? cut : '';
+        const rating = chart.mode === '?' ? '' : `${Fmt.mode(chart.mode)}${chart.level ?? ''}`;
+        const query = ['Pump It Up', title, variant, rating].filter(Boolean).join(' ');
+        const params = new URLSearchParams({search_query: query});
+        return `<div class="chart-detail-head">
+                    <strong>Chart #${record.id}</strong>
+                    <a class="secondary" href="https://www.youtube.com/results?${params}" target="_blank"
+                       rel="noopener noreferrer" title="Search YouTube for ${Fmt.escape(query)}">
+                        ${Icons.svg('youtube')}YouTube
+                    </a>
+                </div>
                 ${history.length ? this.timeline(details, history) : '<p class="tab-caption">No history recorded.</p>'}`;
     }
 
