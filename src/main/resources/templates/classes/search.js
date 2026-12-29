@@ -10,11 +10,12 @@ class CatalogSearch {
         this.order = new Map(versions.map((patch, index) => [patch.id, index]));
         this.entries = songs.map(song => ({
             song,
-            titles: new Set([song.title, ...song.titles].map(CatalogSearch.normalize)),
-            text: CatalogSearch.normalize([song.title, ...song.titles, song.artist, song.identifier].join(' ')),
+            titles: [...new Set([song.title, ...song.titles].map(CatalogSearch.normalize))],
+            artist: CatalogSearch.normalize(song.artist),
+            identifier: CatalogSearch.normalize(song.identifier),
             charts: song.charts.map(chart => ({
                 chart,
-                text: CatalogSearch.chartText(chart),
+                fields: CatalogSearch.chartFields(chart),
             })),
         }));
     }
@@ -35,43 +36,55 @@ class CatalogSearch {
         return new CatalogSearch(songs, version, catalog.versions);
     }
 
-    static chartText(chart) {
+    static chartFields(chart) {
         const mode = Fmt.mode(chart.mode);
         const level = Fmt.level(chart.level);
         const modes = mode === chart.mode ? [mode] : [mode, chart.mode];
-        const ratings = modes.map(code => level.length === 1 ? `${code}${level} ${code}0${level}` : `${code}${level}`);
-        return this.normalize(`${chart.stepmaker} ${ratings.join(' ')}`);
+        const ratings = modes.flatMap(code => level.length === 1
+            ? [`${code}${level}`, `${code}0${level}`] : [`${code}${level}`]);
+        return [chart.stepmaker, ...ratings].map(this.normalize);
     }
 
     static normalize(text) {
         return text.toLowerCase().normalize('NFKD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').trim();
     }
 
+    static wordMatchers(query) {
+        const counts = new Map();
+        for (const word of query.split(' ')) {
+            if (word) counts.set(word, (counts.get(word) ?? 0) + 1);
+        }
+        // Repeated words need distinct occurrences in one field, not copies of a title or rating.
+        return Array.from(counts, ([word, count]) => count === 1
+            ? text => text.includes(word)
+            : text => text.split(word, count + 1).length > count);
+    }
+
     static relevance(titles, query, words, chartWords) {
         if (!query) return null;
-        if (titles.has(query)) return this.rank.exactTitle;
+        if (titles.includes(query)) return this.rank.exactTitle;
         let rank = chartWords.length ? this.rank.chart : this.rank.artist;
         for (const title of titles) {
             if (title.startsWith(query)) return this.rank.titleStart;
-            if (words.every(word => title.includes(word))) rank = this.rank.title;
+            if (words.every(test => test(title))) rank = this.rank.title;
         }
         return rank;
     }
 
     find(filters, section, sort) {
         const query = CatalogSearch.normalize(filters.query);
-        const words = query.split(' ').filter(Boolean);
+        const words = CatalogSearch.wordMatchers(query);
         const matches = [];
         const needsChart = section === 'charts' || filters.modes.size || filters.levels.size
             || filters.stepmaker || filters.newCharts;
         if (filters.minBpm != null && filters.maxBpm != null && filters.minBpm > filters.maxBpm) return matches;
-        for (const {song, titles, text, charts} of this.entries) {
+        for (const {song, titles, artist, identifier, charts} of this.entries) {
             if (filters.categories.size && !filters.categories.has(song.category)) continue;
             if (filters.cuts.size && !filters.cuts.has(song.cut)) continue;
             if (filters.minBpm != null && (!song.bpmMax || song.bpmMax < filters.minBpm)) continue;
             if (filters.maxBpm != null && (!song.bpmMin || song.bpmMin > filters.maxBpm)) continue;
 
-            const chartWords = words.filter(word => !text.includes(word));
+            const chartWords = words.filter(test => !titles.some(test) && !test(artist) && !test(identifier));
             const songLabel = !filters.label || song.labels.includes(filters.label);
             const relevance = CatalogSearch.relevance(titles, query, words, chartWords);
             if (!needsChart && songLabel && !chartWords.length) {
@@ -87,7 +100,7 @@ class CatalogSearch {
                 if (filters.stepmaker && !chart.stepmakers.includes(filters.stepmaker)) continue;
                 if (!songLabel && !chart.labels.includes(filters.label)) continue;
                 if (filters.newCharts && chart.introduced !== this.version.id) continue;
-                if (!chartWords.every(word => entry.text.includes(word))) continue;
+                if (!chartWords.every(test => entry.fields.some(test))) continue;
 
                 if (section === 'charts') matches.push({song, chart, charts: [chart], other: !!chart.other, relevance});
                 else selected.push(chart);
