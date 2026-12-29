@@ -24,8 +24,9 @@ class SongDialog {
 
         const titles = [...new Set(song.titles)].filter(title => title !== song.title);
         const properties = [song.cut, song.category, ...song.labels, song.identifier].filter(Boolean);
-        const version = song.other && song.lastSeen
-            ? `Last seen in ${SongPresets.release(song.lastSeen)}`
+        const item = chart ?? song;
+        const version = item.other && item.lastSeen
+            ? `Last seen in ${SongPresets.release(item.lastSeen)}`
             : other ? 'Other versions' : SongPresets.release(release);
         const chartLabels = chart?.labels.filter(label => !song.labels.includes(label));
         const preview = chart ? `<div class="preview-chart">

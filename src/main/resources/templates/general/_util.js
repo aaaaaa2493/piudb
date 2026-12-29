@@ -88,8 +88,8 @@ class HtmlPresets {
         return `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker)}</span></span>`;
     }
 
-    static otherMix(song) {
-        const mix = song.other && song.lastSeen?.mix.name;
+    static otherMix(item) {
+        const mix = item.other && item.lastSeen?.mix.name;
         const label = mix ? `Last seen in ${mix}` : 'Matching charts in other versions';
         return `<small class="other-mix" title="${Fmt.escape(label)}" aria-label="${Fmt.escape(label)}">
                     ${Icons.svg('layers')}<span>${Fmt.escape(mix || 'Other versions')}</span>
@@ -127,9 +127,9 @@ class HtmlPresets {
 
     static resultRow({song, charts, chart, other}, index, patch) {
         const details = chart ? this.chartInfo(chart) : this.ratings(charts);
-        const otherSong = other && !chart;
-        return `<a class="result-row${otherSong ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
-                    ${this.cover(song)}${this.songInfo(song, otherSong ? this.otherMix(song) : '')}${details}${this.bpm(song)}
+        const extra = other ? this.otherMix(chart ?? song) : '';
+        return `<a class="result-row${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
+                    ${this.cover(song)}${this.songInfo(song, extra)}${details}${this.bpm(song)}
                 </a>`;
     }
 

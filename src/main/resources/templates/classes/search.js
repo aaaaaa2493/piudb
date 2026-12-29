@@ -32,7 +32,7 @@ class CatalogSearch {
                 other: !details.isAvailable,
                 lastSeen: details.lastSeen,
                 titles: source.titles.map(title => title.text),
-                charts: details.charts.map(({chart, active}) => active ? chart : {...chart, other: true}),
+                charts: details.charts.map(({chart, active, lastSeen}) => active ? chart : {...chart, other: true, lastSeen}),
             };
         });
         return new CatalogSearch(songs, version, catalog.versions);

@@ -232,6 +232,6 @@ class Library {
         this.filters.showActive();
         const filters = this.filters.read();
         const matches = this.search.find(filters, this.section, this.sortOrder(filters.query));
-        this.results.show(matches, this.section, this.version, filters.query);
+        this.results.show(matches, this.section, this.version.id);
     }
 }

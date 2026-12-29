@@ -345,10 +345,10 @@ legend { margin-bottom: 12px; color: #e4e6ed; font-size: 13px; font-weight: 650;
 .song-card { display: flex; flex-direction: column; min-width: 0; padding-bottom: 14px; }
 .song-card:hover, .result-row:hover { background: #20222a; border-color: #545663; }
 .song-card:hover { transform: translateY(-2px); }
-.other .artwork, .other .ratings { transition: filter .15s; }
+.other .artwork, .other .ratings, .other .chart-info { transition: filter .15s; }
 .other:not(:hover):not(:focus) { background: #15161c; color: #b6bac7; }
 .other:not(:hover):not(:focus) .artwork { filter: saturate(.28) brightness(.65); }
-.other:not(:hover):not(:focus) .ratings { filter: saturate(.5) brightness(.92); }
+.other:not(:hover):not(:focus) .ratings, .other:not(:hover):not(:focus) .chart-info { filter: saturate(.5) brightness(.92); }
 .cover, .artwork { display: block; position: relative; width: 100%; overflow: hidden; }
 .artwork { aspect-ratio: 16 / 9; background: #242630 url(/img/logo.svg) no-repeat center / 28px; }
 .artwork img { display: block; height: 100%; width: 100%; object-fit: contain; }
@@ -436,22 +436,6 @@ legend { margin-bottom: 12px; color: #e4e6ed; font-size: 13px; font-weight: 650;
 .result-row .bpm { min-width: 106px; justify-content: end; }
 .chart-info { display: flex; align-items: center; gap: 22px; color: #d0d2df; font-size: 13px; overflow-wrap: anywhere; }
 .chart-info .rating, .detail-chart .rating { font-size: 14px; min-width: 54px; padding: 6px; }
-.load-more { margin: 26px auto 0; min-width: 150px; }
-#results:not(:empty) ~ #other-versions { margin-top: 24px; border-top: 1px solid var(--line); }
-#other-versions summary {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 16px 0;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-}
-#other-versions summary::-webkit-details-marker { display: none; }
-#other-versions summary:hover, #other-versions summary .icon:first-child { color: var(--accent); }
-#other-versions summary .icon:last-child { color: var(--muted); width: 16px; }
-#other-versions[open] summary .icon:last-child { transform: rotate(180deg); }
-#other-count { color: var(--muted); background: #ffffff10; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
 .empty, #loading {
     min-height: 34vh;
     display: grid;
