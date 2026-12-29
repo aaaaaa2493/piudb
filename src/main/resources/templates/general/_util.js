@@ -79,6 +79,10 @@ class HtmlPresets {
         return `<span class="ratings">${charts.map(chart => this.rating(chart)).join('')}</span>`;
     }
 
+    static chartInfo(chart) {
+        return `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker)}</span></span>`;
+    }
+
     static otherMix(song) {
         const mix = song.other && song.lastSeen?.mix.name;
         const label = mix ? `Last seen in ${mix}` : 'Matching charts in other versions';
@@ -117,9 +121,7 @@ class HtmlPresets {
     }
 
     static resultRow({song, charts, chart, other}, index, patch) {
-        const details = chart
-            ? `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker)}</span></span>`
-            : this.ratings(charts);
+        const details = chart ? this.chartInfo(chart) : this.ratings(charts);
         const otherSong = other && !chart;
         return `<a class="result-row${otherSong ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
                     ${this.cover(song)}${this.songInfo(song, otherSong ? this.otherMix(song) : '')}${details}${this.bpm(song)}

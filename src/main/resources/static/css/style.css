@@ -541,6 +541,54 @@ dialog::backdrop { background: #05060bcd; backdrop-filter: blur(6px); }
 }
 .dialog-layer dialog[open] { display: block; position: relative; margin: auto; overflow: auto; }
 
+/* Random song and chart preview */
+#song-dialog[open] {
+    --preview-padding: clamp(16px, 4vw, 22px);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: min(510px, 94vw);
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow: hidden;
+}
+#song-dialog form { position: absolute; top: 12px; right: 12px; z-index: 1; }
+#song-dialog .icon-button {
+    border: 1px solid #ffffff3d;
+    border-radius: 50%;
+    color: white;
+    background: #101116cf;
+}
+#song-dialog .icon-button:hover { background: var(--control); }
+#song-details { overflow-y: auto; overscroll-behavior: contain; }
+#song-details .artwork img { background: var(--base); }
+.preview-body { padding: var(--preview-padding); overflow-wrap: anywhere; }
+.preview-version { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 12px; font-weight: 600; }
+.preview-version .icon { width: 15px; height: 15px; }
+.preview-body h2 { font-size: clamp(23px, 5vw, 28px); margin: 7px 0 4px; }
+.preview-artist { margin-top: 6px; color: #cacbd6; }
+.preview-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0; }
+.preview-meta .bpm, .preview-meta .song-label {
+    padding: 4px 8px;
+    background: #2a2c36;
+    color: #dddfea;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 6px;
+}
+.preview-body .ratings { gap: 6px; }
+.preview-body .ratings .rating { padding: 5px 8px; font-size: 13px; }
+.preview-chart { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.preview-chart .chart-info { gap: 12px; }
+.preview-chart .chart-labels { margin-left: auto; }
+.preview-footer { padding: 14px var(--preview-padding); border-top: 1px solid var(--line); }
+#random-link { text-decoration: none; }
+#random-link:hover { background: #d3ff9a; }
+@media (max-height: 640px) {
+    #song-dialog[open] { --preview-padding: 14px; }
+    .preview-meta { margin: 12px 0; }
+    .preview-footer { padding: 10px var(--preview-padding); }
+}
+
 /* Spacing for browsers without flexbox gap support. */
 .no-flex-gap .brand, .no-flex-gap #nav-search { margin-right: 10px; }
 .no-flex-gap .version-picker .patch, .no-flex-gap .sort,
@@ -548,7 +596,7 @@ dialog::backdrop { background: #05060bcd; backdrop-filter: blur(6px); }
 .no-flex-gap .search .icon, .no-flex-gap .check input, .no-flex-gap .mode b,
 .no-flex-gap button .icon:first-child, .no-flex-gap a .icon:first-child { margin-right: 5px; }
 .no-flex-gap .range span { margin: 0 6px; }
-.no-flex-gap .ratings .rating, .no-flex-gap .chip { margin: 2px; }
+.no-flex-gap .ratings .rating, .no-flex-gap .chip, .no-flex-gap .preview-meta > span { margin: 2px; }
 
 @media (max-width: 1100px) {
     :root { --gutter: 22px; }

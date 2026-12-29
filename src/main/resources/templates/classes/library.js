@@ -6,6 +6,7 @@ class Library {
     sortSelect = byId('sort');
     section = 'songs';
     results = new SearchResults(item => this.openSong(item));
+    randomDialog = new SongDialog();
     filters = new SearchFilters(() => this.update());
     libraryTitle = document.title;
     libraryScroll = 0;
@@ -44,7 +45,10 @@ class Library {
             this.changePatch(catalog.versions.find(version => version.id === Number(this.patchSelect.value)));
         });
         history.scrollRestoration = 'manual';
-        window.addEventListener('popstate', () => this.route());
+        window.addEventListener('popstate', () => {
+            this.randomDialog.close();
+            this.route();
+        });
         window.addEventListener('pagehide', () => this.rememberTab());
         this.bindNavigation();
         this.sortSelect.addEventListener('change', () => this.update());
@@ -94,6 +98,14 @@ class Library {
                 navigate();
             });
         };
+        byId('random').addEventListener('click', () => {
+            this.randomDialog.open(this.results.randomMatch(), this.catalog.releases.get(this.version.id));
+        });
+        onLink('random-link', () => {
+            const match = this.randomDialog.match;
+            this.randomDialog.close();
+            this.openSong(match);
+        });
         onLink('back-library', () => this.back());
         onLink('nav-search', () => {
             if (!this.songPage.active) {

@@ -46,7 +46,6 @@ class SearchResults {
         this.current = new SearchResultGroup(byId('results'), byId('more'), open);
         this.other = new SearchResultGroup(byId('other-results'), byId('more-other'), open);
         this.otherVersions.addEventListener('toggle', () => this.updateVisible());
-        byId('random').addEventListener('click', () => open(this.matches[Math.floor(Math.random() * this.matches.length)]));
         byId('views').addEventListener('click', event => {
             const button = event.target.closest('[data-view]');
             if (!button || button.dataset.view === this.view) return;
@@ -56,6 +55,10 @@ class SearchResults {
             }
             this.render();
         });
+    }
+
+    randomMatch() {
+        return this.matches[Math.floor(Math.random() * this.matches.length)];
     }
 
     show(matches, section, version, query) {

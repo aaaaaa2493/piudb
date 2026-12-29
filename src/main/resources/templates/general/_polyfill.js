@@ -17,7 +17,6 @@ if (!CSS.supports('selector(:has(*))')) {
     flex.remove();
 }
 
-// The filter panel and artwork preview are the only dialogs on the page.
 for (const dialog of document.querySelectorAll('dialog')) {
     if (dialog.showModal) continue;
 
@@ -30,7 +29,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
     dialog.setAttribute('aria-modal', 'true');
 
     let previousFocus;
-    const controls = () => [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled')]
+    const controls = () => [...dialog.querySelectorAll('a[href], button:enabled, input:enabled, select:enabled')]
         .filter(control => control.getClientRects().length);
     const onKey = event => {
         if (event.defaultPrevented) return;
