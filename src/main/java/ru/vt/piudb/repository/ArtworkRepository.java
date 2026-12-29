@@ -47,16 +47,17 @@ public class ArtworkRepository {
         return WIDESCREEN_MIXES.contains(mix);
     }
 
-    public Optional<Path> thumbnail(String filename) throws IOException {
-        return find(cards, filename, PNG);
-    }
-
-    public Optional<Path> cover(String filename) throws IOException {
-        return find(bigCards, filename, PNG);
-    }
-
-    public Optional<Path> variant(String mix, String filename) throws IOException {
-        return hasVariants(mix) ? find(bigCards.resolve(mix), filename, PNG) : Optional.empty();
+    public Optional<Path> png(String mix, String filename, boolean large) throws IOException {
+        if (mix != null && !hasVariants(mix)) {
+            return Optional.empty();
+        }
+        var folder = mix == null ? "" : mix;
+        var original = find(bigCards.resolve(folder), filename, PNG);
+        if (large || original.isEmpty()) {
+            return original;
+        }
+        var thumbnail = find(cards.resolve(folder), filename, PNG);
+        return thumbnail.isPresent() ? thumbnail : original;
     }
 
     public Optional<Path> avif(String mix, String filename, boolean large) throws IOException {

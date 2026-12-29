@@ -267,10 +267,12 @@ class SongPresets {
             case 'Category': value = Fmt.escape(row.name); break;
             case 'Game ID':
             case 'Label': value = this.historyValue(row, row.name); break;
-            case 'Artwork':
-                value = `<button type="button" class="open-art">${HtmlPresets.artwork(patch.artwork(card))}
-                    ${this.historyValue(row, card.file)}</button>`;
+            case 'Artwork': {
+                const image = patch.artwork(card);
+                value = `<button type="button" class="open-art" data-original="${HtmlPresets.artworkUrl(image, true)}">
+                    ${HtmlPresets.artwork(image)}${this.historyValue(row, card.file)}</button>`;
                 break;
+            }
         }
         const label = type === 'Rating' && row.previous ? 'Rerate' : type;
         return `<div class="history-event" data-type="${type}">
@@ -286,7 +288,7 @@ class SongPresets {
                 const current = HtmlPresets.artworkUrl(selected, true) === HtmlPresets.artworkUrl(image, large);
                 items.push(`<figure>${this.preview(image, name, large)}
                     <figcaption>${Fmt.escape(name)}${current ? '<span>Selected</span>' : ''}</figcaption>
-                    <small>${Fmt.escape(card.file)}</small></figure>`);
+                    <small>${Fmt.escape(card.file)} <span class="file-size"></span></small></figure>`);
             };
             const variants = new Map((card.covers ?? []).map(cover => [cover.mixId, cover]));
             for (const [id, variant] of variants) {

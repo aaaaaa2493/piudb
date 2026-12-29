@@ -262,9 +262,11 @@
 .artwork-grid figcaption { margin-top: 10px; gap: 10px; font-weight: 600; }
 .artwork-grid figcaption span { font-size: 11px; color: var(--accent); }
 .artwork-grid small { color: var(--muted); }
+.artwork-grid .file-size { white-space: nowrap; }
 #art-preview { max-width: 94vw; max-height: 92vh; max-height: 92dvh; }
 #art-preview .icon-button { top: 12px; bottom: auto; }
 #art-preview img { display: block; max-width: 93vw; max-height: 91vh; max-height: 91dvh; }
+#art-preview [role=status] { padding: 64px 48px; text-align: center; }
 
 .no-flex-gap .song-toolbar button, .no-flex-gap .history-filters label + label { margin-left: 6px; }
 .no-flex-gap .chart-jumps button, .no-flex-gap .chart-modes button,

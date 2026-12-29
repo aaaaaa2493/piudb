@@ -91,7 +91,11 @@ class CatalogPatch {
     }
 
     artwork(card) {
-        return card ? new Artwork(card, this.latest(card.covers ?? [])) : null;
+        if (!card) return null;
+        const variants = card.covers ?? [];
+        // Some filenames have just one full-size source, stored in a mix directory.
+        const variant = !card.hasLarge && variants.length === 1 ? variants[0] : this.latest(variants);
+        return new Artwork(card, variant);
     }
 
     introduced(history) {
@@ -133,7 +137,6 @@ class Artwork {
     constructor(card, variant) {
         this.file = card.file;
         this.mixId = variant?.mixId;
-        this.hasLarge = !!variant || card.hasLarge;
         this.avif = (variant ?? card).avif;
     }
 }

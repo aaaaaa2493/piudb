@@ -29,15 +29,11 @@ public class ArtworkController {
         this.artwork = artwork;
     }
 
-    @GetMapping("/card/{filename}")
-    public ResponseEntity<Resource> card(@PathVariable String filename) throws IOException {
-        return image(artwork.thumbnail(filename), MediaType.IMAGE_PNG);
-    }
-
-    @GetMapping({"/card_big/{filename}", "/card_big/{mixId:[0-9]{1,9}}/{filename}"})
-    public ResponseEntity<Resource> bigCard(@PathVariable(required = false) Integer mixId,
-                                             @PathVariable String filename) throws IOException {
-        return image(artwork.cover(mixId, filename), MediaType.IMAGE_PNG);
+    @GetMapping({"/{folder:card|card_big}/{filename}",
+            "/{folder:card|card_big}/{mixId:[0-9]{1,9}}/{filename}"})
+    public ResponseEntity<Resource> png(@PathVariable String folder, @PathVariable(required = false) Integer mixId,
+                                        @PathVariable String filename) throws IOException {
+        return image(artwork.png(mixId, filename, folder.equals("card_big")), MediaType.IMAGE_PNG);
     }
 
     @GetMapping({"/{folder:avif_card|avif_card_big}/{filename}",

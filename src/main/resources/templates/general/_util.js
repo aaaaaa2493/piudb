@@ -16,6 +16,12 @@ class Fmt {
         return song.bpmMin === song.bpmMax ? max : `${this.number.format(song.bpmMin)}–${max}`;
     }
 
+    static fileSize(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+        return `${this.number.format(bytes / (1024 * 1024))} MB`;
+    }
+
     static level(level) {
         return level == null ? '??' : String(level);
     }
@@ -54,9 +60,8 @@ class HtmlPresets {
     }
 
     static artworkUrl(image, large, avif = false) {
-        const big = large && image.hasLarge;
-        const folder = (avif ? 'avif_' : '') + (big ? 'card_big' : 'card');
-        const mix = (avif || big) && image.mixId != null ? `${image.mixId}/` : '';
+        const folder = (avif ? 'avif_' : '') + (large ? 'card_big' : 'card');
+        const mix = image.mixId != null ? `${image.mixId}/` : '';
         const file = avif ? image.file.replace(/\.png$/, '.avif') : image.file;
         return `/img/${folder}/${mix}${encodeURIComponent(file)}`;
     }

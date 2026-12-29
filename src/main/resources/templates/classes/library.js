@@ -73,7 +73,7 @@ class Library {
         });
         document.addEventListener('error', event => {
             const image = event.target;
-            if (!image.matches?.('.artwork img, #art-preview img')) return;
+            if (!image.matches?.('.artwork img')) return;
             // A supported format can still fail to download or decode.
             const source = image.parentElement.querySelector('source');
             if (source && image.currentSrc !== image.src) {

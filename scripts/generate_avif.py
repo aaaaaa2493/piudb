@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate full-size artwork and thumbnails from the large PNG covers."""
+"""Generate full-size AVIF covers and matching AVIF and PNG thumbnails."""
 
 import argparse
 import os
@@ -54,25 +54,38 @@ def fix_png_window(source, destination):
 
 
 def generate(artwork, source, force):
-    relative = source.relative_to(artwork / "card_big").with_suffix(".avif")
-    large = artwork / "avif_card_big" / relative
-    thumbnail = artwork / "avif_card" / relative
+    relative = source.relative_to(artwork / "card_big")
+    large = artwork / "avif_card_big" / relative.with_suffix(".avif")
+    thumbnail = artwork / "avif_card" / relative.with_suffix(".avif")
+    png = artwork / "card" / relative
     modified = source.stat().st_mtime_ns
     make_large = force or not current(large, modified)
     make_thumbnail = force or not current(thumbnail, modified)
-    if not make_large and not make_thumbnail:
-        return 0, 0
+    make_png = force or not current(png, modified)
+    if not (make_large or make_thumbnail or make_png):
+        return 0, 0, 0
 
     # Stage on the same filesystem so interrupted writes never replace a good file.
-    with TemporaryDirectory(dir=artwork, prefix=".avif-") as directory:
-        big = Path(directory) / "big.avif"
-        small = Path(directory) / "small.avif"
+    with TemporaryDirectory(dir=artwork, prefix=".covers-") as directory:
+        outputs = {}
         command = ["magick", source, *PRESET]
+
+        def save(name, destination):
+            staged = Path(directory) / name
+            outputs[staged] = destination
+            # +write saves a copy without changing the pixels for subsequent outputs.
+            command.extend(["+write", staged])
+
         if make_large:
-            # +write saves a copy, leaving the decoded PNG for the resize.
-            command.extend(["+write", big] if make_thumbnail else [big])
+            save("big.avif", large)
+        if make_thumbnail or make_png:
+            command.extend(["-filter", "Lanczos", "-resize", "512x>", "-depth", "8"])
         if make_thumbnail:
-            command.extend(["-filter", "Lanczos", "-resize", "512x>", "-depth", "8", small])
+            save("small.avif", thumbnail)
+        if make_png:
+            command.append("+quality")
+            save("small.png", png)
+        command.append("null:")
         result = subprocess.run(command, stderr=subprocess.PIPE)
         if result.returncode and b"invalid distance too far back" in result.stderr:
             command[1] = Path(directory) / "input.png"
@@ -80,13 +93,10 @@ def generate(artwork, source, force):
             result = subprocess.run(command, stderr=subprocess.PIPE)
         if result.returncode:
             raise RuntimeError(f"{source}: {result.stderr.decode(errors='replace').strip()}")
-        if make_large:
-            large.parent.mkdir(parents=True, exist_ok=True)
-            big.replace(large)
-        if make_thumbnail:
-            thumbnail.parent.mkdir(parents=True, exist_ok=True)
-            small.replace(thumbnail)
-    return int(make_large), int(make_thumbnail)
+        for staged, destination in outputs.items():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            staged.replace(destination)
+    return int(make_large), int(make_thumbnail), int(make_png)
 
 
 def main():
@@ -117,18 +127,19 @@ def main():
             print(error, file=sys.stderr)
             return None
 
-    large = thumbnails = failed = 0
+    large = thumbnails = pngs = failed = 0
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for index, result in enumerate(pool.map(convert, sources), 1):
             if result is None:
                 failed += 1
                 continue
-            big, small = result
+            big, small, png = result
             large += big
             thumbnails += small
-            if index % 100 == 0 and (large or thumbnails):
+            pngs += png
+            if index % 100 == 0 and (large or thumbnails or pngs):
                 print(f"{index}/{len(sources)} covers processed", flush=True)
-    print(f"Generated {large} large covers and {thumbnails} thumbnails.")
+    print(f"Generated {large} large AVIF covers, {thumbnails} AVIF thumbnails and {pngs} PNG thumbnails.")
     if failed:
         raise SystemExit(f"Failed to convert {failed} covers.")
 

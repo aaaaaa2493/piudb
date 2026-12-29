@@ -6,6 +6,8 @@ class SongPage {
     tabs = byId('song-tabs');
     content = byId('song-content');
     preview = byId('art-preview');
+    previewImage = this.preview.querySelector('img');
+    previewStatus = this.preview.querySelector('[role=status]');
 
     constructor(catalog, setPickers, onChange) {
         this.catalog = catalog;
@@ -17,6 +19,13 @@ class SongPage {
         });
         this.preview.addEventListener('click', event => {
             if (event.target === this.preview) this.preview.close();
+        });
+        this.previewImage.addEventListener('load', () => {
+            this.previewStatus.hidden = true;
+            this.previewImage.hidden = false;
+        });
+        this.previewImage.addEventListener('error', () => {
+            this.previewStatus.textContent = 'Artwork unavailable';
         });
         byId('share-song').addEventListener('click', () => this.copyLink());
     }
@@ -109,8 +118,24 @@ class SongPage {
             }
         } else {
             this.content.innerHTML = SongPresets[this.tab](this.details);
+            if (this.tab === 'artwork') {
+                for (const figure of this.content.querySelectorAll('.artwork-grid figure')) this.showArtworkSize(figure);
+            }
         }
         this.updateUrl();
+    }
+
+    async showArtworkSize(figure) {
+        // The PNG offered for download is the img's src, even when the preview uses AVIF.
+        const url = figure.querySelector('img').src;
+        const response = await fetch(url, {method: 'HEAD'}).catch(() => null);
+        if (!response?.ok) return;
+        const bytes = Number(response.headers.get('Content-Length'));
+        if (bytes > 0) {
+            const size = figure.querySelector('.file-size');
+            size.textContent = `· ${Fmt.fileSize(bytes)}`;
+            size.title = `${Fmt.number.format(bytes)} bytes`;
+        }
     }
 
     toggleChart(button) {
@@ -154,14 +179,14 @@ class SongPage {
         } else if (mode) {
             this.filterMode(button);
         } else if (button.classList.contains('open-art')) {
-            const picture = button.querySelector('picture');
-            if (!picture || button.disabled) return;
-            const preview = picture.cloneNode(true);
-            preview.removeAttribute('class');
-            const image = preview.querySelector('img');
-            image.alt = `${this.details.source.title} artwork`;
-            image.loading = 'eager';
-            this.preview.querySelector('picture').replaceWith(preview);
+            const image = button.querySelector('img');
+            if (!image || button.disabled) return;
+            this.previewImage.hidden = true;
+            this.previewStatus.textContent = 'Loading artwork…';
+            this.previewStatus.hidden = false;
+            this.previewImage.alt = `${this.details.source.title} artwork`;
+            // The browser's “Save image as” command should receive the original PNG.
+            this.previewImage.src = button.dataset.original ?? image.src;
             this.preview.showModal();
         }
     }
