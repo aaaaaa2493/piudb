@@ -29,15 +29,10 @@
         </nav>
         <div class="version-picker">
             <span id="offline" role="status" hidden>Offline</span>
-            <label class="picker mix">
-                <i data-icon="layers"></i>
-                <select id="mix" aria-label="Game mix" disabled></select>
-                <i data-icon="chevron"></i>
-            </label>
-            <label class="picker patch">
-                <select id="patch" aria-label="Game patch" disabled></select>
-                <i data-icon="chevron"></i>
-            </label>
+            <span id="mix-label" hidden>Game mix</span>
+            <div class="search-picker mix" th:insert="~{parts/search/picker :: control('mix', 'mixes', 'layers')}"></div>
+            <span id="patch-label" hidden>Game patch</span>
+            <div class="search-picker patch" th:insert="~{parts/search/picker :: control('patch', null, null)}"></div>
         </div>
     </div>
 </header>

@@ -1,8 +1,8 @@
 "use strict";
 
 class Library {
-    mixSelect = byId('mix');
-    patchSelect = byId('patch');
+    mixPicker = new SearchPicker(byId('mix'));
+    patchPicker = new SearchPicker(byId('patch'));
     sortSelect = byId('sort');
     section = 'songs';
     results = new SearchResults(item => this.openSong(item));
@@ -32,17 +32,18 @@ class Library {
         this.tabs = new SongTabs(catalog, tab => this.switchTab(tab));
         this.songPage = new SongPage(catalog, version => this.setPickers(version),
             (id, title) => this.tabs.update(id, title));
-        this.mixSelect.innerHTML = HtmlPresets.options(catalog.mixes, mix => mix.id, mix => mix.name);
-        this.mixSelect.disabled = false;
+        this.mixPicker.select.innerHTML = HtmlPresets.options(catalog.mixes, mix => mix.id, mix => mix.name);
         let saved;
         try {
             saved = Number(localStorage.getItem('piudb.patch'));
         } catch { /* Storage is optional. */ }
         const initial = catalog.versions.find(version => version.id === saved) ?? catalog.versions[0];
         this.changePatch(initial, false);
-        this.mixSelect.addEventListener('change', () => this.changePatch(catalog.versionsFor(Number(this.mixSelect.value))[0]));
-        this.patchSelect.addEventListener('change', () => {
-            this.changePatch(catalog.versions.find(version => version.id === Number(this.patchSelect.value)));
+        this.mixPicker.select.addEventListener('change', event => {
+            this.changePatch(catalog.versionsFor(Number(event.target.value))[0]);
+        });
+        this.patchPicker.select.addEventListener('change', event => {
+            this.changePatch(catalog.versions.find(version => version.id === Number(event.target.value)));
         });
         history.scrollRestoration = 'manual';
         window.addEventListener('popstate', () => {
@@ -182,11 +183,13 @@ class Library {
     }
 
     setPickers(version) {
-        this.mixSelect.value = version.mixId;
+        this.mixPicker.select.value = version.mixId;
+        this.mixPicker.sync();
         const patches = this.catalog.versionsFor(version.mixId);
-        this.patchSelect.innerHTML = HtmlPresets.options(patches, patch => patch.id, Fmt.patch);
-        this.patchSelect.value = version.id;
-        this.patchSelect.disabled = patches.length === 1;
+        this.patchPicker.select.innerHTML = HtmlPresets.options(patches, patch => patch.id, Fmt.patch);
+        this.patchPicker.select.value = version.id;
+        this.patchPicker.select.disabled = patches.length === 1;
+        this.patchPicker.sync();
     }
 
     changePatch(version, remember = true) {
