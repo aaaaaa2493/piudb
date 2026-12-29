@@ -201,6 +201,21 @@ class SongDetails {
         return {versionId, operation, lines};
     }
 
+    songEvents(add) {
+        const item = this.source;
+        add('Appearance', item.history.map(row => this.availability(row)));
+        add('Title', item.titles);
+        add('BPM', item.bpms);
+        add('Category', item.categories);
+        add('Game ID', this.identifierChanges());
+        add('Artwork', this.artworkChanges());
+        // Within one patch, show the retired revision before its replacement.
+        const removedFirst = (a, b) => Number(b.operation === 'DELETE') - Number(a.operation === 'DELETE');
+        const visuals = (item.visuals ?? []).flatMap(visual => visual.history.map(row => this.visualChange(visual, row)));
+        add('Visuals', visuals.sort(removedFirst));
+        add('Label', item.labels);
+    }
+
     history(chart = null) {
         const groups = new Map();
         const add = (type, rows) => {
@@ -209,23 +224,14 @@ class SongDetails {
                 groups.get(row.versionId).push({type, row});
             }
         };
-        const item = chart ?? this.source;
-        add('Appearance', item.history.map(row => this.availability(row, chart)));
         if (chart) {
+            add('Appearance', chart.history.map(row => this.availability(row, chart)));
             add('Rating', chart.ratings.map(row => this.ratingChange(row, chart.ratings)));
+            add('Label', chart.labels);
         } else {
-            add('Title', item.titles);
-            add('BPM', item.bpms);
-            add('Category', item.categories);
-            add('Game ID', this.identifierChanges());
-            add('Artwork', this.artworkChanges());
-            // Within one patch, show the retired revision before its replacement.
-            const removedFirst = (a, b) => Number(b.operation === 'DELETE') - Number(a.operation === 'DELETE');
-            const visuals = (item.visuals ?? []).flatMap(visual => visual.history.map(row => this.visualChange(visual, row)));
-            add('Visuals', visuals.sort(removedFirst));
+            this.songEvents(add);
+            add('Charts', this.chartChanges());
         }
-        add('Label', item.labels);
-        if (!chart) add('Charts', this.chartChanges());
 
         const history = [];
         for (const [id, release] of this.releases) {

@@ -14,7 +14,7 @@ self.addEventListener("install", event => {
 self.addEventListener("fetch", event => {
     const request = event.request;
     const url = new URL(request.url);
-    const path = /^\/songs\/\d+$/.test(url.pathname) ? "/" : url.pathname;
+    const path = /^\/(songs|patches)\/\d+$/.test(url.pathname) ? "/" : url.pathname;
     if (request.method === "GET" && url.origin === self.location.origin && shell.includes(path)) {
         event.respondWith(load(request, path));
     }

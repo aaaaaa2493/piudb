@@ -5,9 +5,6 @@ class SongPage {
     overview = byId('song-overview');
     tabs = byId('song-tabs');
     content = byId('song-content');
-    preview = byId('art-preview');
-    previewImage = this.preview.querySelector('img');
-    previewStatus = this.preview.querySelector('[role=status]');
 
     constructor(catalog, setPickers, onChange) {
         this.catalog = catalog;
@@ -17,27 +14,10 @@ class SongPage {
         this.content.addEventListener('change', event => {
             if (event.target.closest('.history-filters')) this.filterHistory();
         });
-        this.preview.addEventListener('click', event => {
-            if (event.target === this.preview) this.preview.close();
-        });
-        this.previewImage.addEventListener('load', () => {
-            this.previewStatus.hidden = true;
-            this.previewImage.hidden = false;
-        });
-        this.previewImage.addEventListener('error', () => {
-            this.previewStatus.textContent = 'Artwork unavailable';
-        });
-        byId('share-song').addEventListener('click', () => this.copyLink());
     }
 
     get active() {
         return !this.root.hidden;
-    }
-
-    close() {
-        if (!this.active) return;
-        this.preview.close();
-        this.root.hidden = true;
     }
 
     viewState() {
@@ -71,7 +51,6 @@ class SongPage {
         this.root.hidden = false;
         const source = this.catalog.song(id);
         this.tabs.hidden = this.content.hidden = !source;
-        this.root.querySelector('.song-toolbar').hidden = !source;
         if (!source) {
             this.details = null;
             document.title = 'Song not found · PIUDB';
@@ -178,16 +157,6 @@ class SongPage {
             this.updateUrl();
         } else if (mode) {
             this.filterMode(button);
-        } else if (button.classList.contains('open-art')) {
-            const image = button.querySelector('img');
-            if (!image || button.disabled) return;
-            this.previewImage.hidden = true;
-            this.previewStatus.textContent = 'Loading artwork…';
-            this.previewStatus.hidden = false;
-            this.previewImage.alt = `${this.details.source.title} artwork`;
-            // The browser's “Save image as” command should receive the original PNG.
-            this.previewImage.src = button.dataset.original ?? image.src;
-            this.preview.showModal();
         }
     }
 
@@ -227,22 +196,5 @@ class SongPage {
         if (this.tab !== 'charts') url.searchParams.set('tab', this.tab);
         history.replaceState(history.state, '', url);
         this.onChange(this.details.source.id, this.details.song.title);
-        byId('share-url').hidden = true;
-        byId('share-song').querySelector('span').textContent = 'Copy link';
-    }
-
-    async copyLink() {
-        const label = byId('share-song').querySelector('span');
-        try {
-            await navigator.clipboard.writeText(location.href);
-            label.textContent = 'Copied';
-            clearTimeout(this.copyTimer);
-            this.copyTimer = setTimeout(() => label.textContent = 'Copy link', 1800);
-        } catch {
-            const field = byId('share-url');
-            field.value = location.href;
-            field.hidden = false;
-            field.select();
-        }
     }
 }

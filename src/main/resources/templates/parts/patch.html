@@ -1,0 +1,22 @@
+<article id="patch-page" aria-labelledby="patch-title" hidden>
+    <div class="patch-heading">
+        <div>
+            <div class="patch-caption">Patch changes</div>
+            <h1 id="patch-title" tabindex="-1"></h1>
+            <div id="patch-counts" class="muted" role="status"></div>
+        </div>
+        <div id="patch-filters">
+            <label class="search">
+                <i data-icon="search"></i>
+                <input id="patch-query" type="search" aria-label="Search patch changes" autocomplete="off"
+                       placeholder="Search songs, artists…">
+            </label>
+            <label class="picker">
+                <select id="patch-type" aria-label="Change type"></select>
+                <i data-icon="chevron"></i>
+            </label>
+        </div>
+    </div>
+    <div id="patch-list"></div>
+    <div id="patch-empty" class="song-empty" role="status" hidden></div>
+</article>

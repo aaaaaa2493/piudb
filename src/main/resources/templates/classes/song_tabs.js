@@ -108,7 +108,7 @@ class SongTabs {
         this.pin.title = pinned ? 'Unpin this tab' : 'Keep this tab open when you choose another song';
     }
 
-    activate(id) {
+    activate(id, fallback = byId('nav-search')) {
         this.active = id;
         this.refreshPin();
         const current = document.querySelector('.navbar [aria-current=page]');
@@ -116,7 +116,7 @@ class SongTabs {
         current?.closest('.song-tab')?.classList.remove('active');
         const tab = this.strip.querySelector(`[data-song="${id}"]`);
         tab?.classList.add('active');
-        (tab?.querySelector('a') ?? byId('nav-search')).setAttribute('aria-current', 'page');
+        (tab?.querySelector('a') ?? fallback).setAttribute('aria-current', 'page');
         this.layout();
     }
 

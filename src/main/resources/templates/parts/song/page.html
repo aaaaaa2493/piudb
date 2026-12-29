@@ -1,14 +1,4 @@
 <article id="song-page" aria-labelledby="song-title" hidden>
-    <div class="song-toolbar">
-        <a href="/" id="back-library"><i data-icon="back"></i>Back to results</a>
-        <input id="share-url" aria-label="Link to this page" readonly hidden>
-        <button type="button" class="secondary" id="pin-song" aria-pressed="false" hidden>
-            <i data-icon="pin"></i><span>Pin tab</span>
-        </button>
-        <button type="button" class="secondary" id="share-song">
-            <i data-icon="link"></i><span aria-live="polite">Copy link</span>
-        </button>
-    </div>
     <div id="song-overview"></div>
     <template id="missing-song">
         <section th:replace="~{parts/error :: page(404, true)}"></section>
@@ -20,11 +10,4 @@
         <button type="button" data-tab="versions"><i data-icon="layers"></i>Versions</button>
     </nav>
     <section id="song-content"></section>
-    <dialog id="art-preview" aria-label="Cover artwork">
-        <form method="dialog">
-            <button type="submit" class="icon-button" aria-label="Close preview"><i data-icon="close"></i></button>
-        </form>
-        <img alt="" hidden>
-        <div role="status" class="muted"></div>
-    </dialog>
 </article>

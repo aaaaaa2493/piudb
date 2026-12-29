@@ -31,7 +31,7 @@ class Fmt {
     }
 
     static patch(version) {
-        return version.name === 'default' ? 'Original' : version.name;
+        return version.name === 'default' ? 'Original' : version.name.replace(/\.0$/, '');
     }
 
     static songUrl(id, patch, chart) {

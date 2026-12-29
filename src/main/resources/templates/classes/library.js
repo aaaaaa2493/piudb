@@ -3,6 +3,8 @@
 class Library {
     mixPicker = new SearchPicker(byId('mix'));
     patchPicker = new SearchPicker(byId('patch'));
+    patchLink = byId('patch-changes');
+    detailView = new DetailView();
     sortSelect = byId('sort');
     section = 'songs';
     results = new SearchResults(item => this.openSong(item));
@@ -22,7 +24,7 @@ class Library {
             console.error(error);
             document.title = 'Library unavailable · PIUDB';
             document.querySelector('.navbar').classList.add('error-header');
-            loading.hidden = byId('library').hidden = byId('song-page').hidden = true;
+            loading.hidden = byId('library').hidden = byId('details').hidden = true;
             byId('catalog-error').hidden = false;
         }
     }
@@ -30,8 +32,11 @@ class Library {
     constructor(catalog) {
         this.catalog = catalog;
         this.tabs = new SongTabs(catalog, tab => this.switchTab(tab));
-        this.songPage = new SongPage(catalog, version => this.setPickers(version),
-            (id, title) => this.tabs.update(id, title));
+        this.songPage = new SongPage(catalog, version => this.setPickers(version), (id, title) => {
+            this.detailView.resetShare();
+            this.tabs.update(id, title);
+        });
+        this.patchPage = new PatchPage(catalog, url => this.visitSong(url));
         this.mixPicker.select.innerHTML = HtmlPresets.options(catalog.mixes, mix => mix.id, mix => mix.name);
         let saved;
         try {
@@ -48,7 +53,7 @@ class Library {
         history.scrollRestoration = 'manual';
         window.addEventListener('popstate', () => {
             this.randomDialog.close();
-            this.route();
+            this.route(true);
         });
         window.addEventListener('pagehide', () => this.rememberTab());
         this.bindNavigation();
@@ -63,14 +68,16 @@ class Library {
             });
         }
         document.addEventListener('keydown', event => {
-            if (this.songPage.active) {
-                if (event.key === 'Escape' && !document.querySelector('dialog[open]')) this.back();
+            if (document.querySelector('dialog[open]')) return;
+            if (event.key === 'Escape' && !this.detailView.root.hidden) {
+                if (event.target === this.patchPage.query && this.patchPage.query.value) return;
+                this.back();
                 return;
             }
-            if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey
-                || event.target.matches('input, select') || document.querySelector('dialog[open]')) return;
+            if (event.key !== '/' || this.songPage.active || event.ctrlKey || event.metaKey || event.altKey
+                || event.target.matches('input, select')) return;
             event.preventDefault();
-            byId('query').focus();
+            (this.patchPage.active ? this.patchPage.query : this.filters.query).focus();
         });
         document.addEventListener('error', event => {
             const image = event.target;
@@ -108,8 +115,17 @@ class Library {
             this.openSong(match);
         });
         onLink('back-library', () => this.back());
+        onLink('patch-changes', () => {
+            if (this.patchPage.active) {
+                window.scrollTo(0, 0);
+                return;
+            }
+            this.rememberLibrary();
+            history.pushState({back: location.pathname + location.search}, '', this.patchLink.href);
+            this.route();
+        });
         onLink('nav-search', () => {
-            if (!this.songPage.active) {
+            if (!this.songPage.active && !this.patchPage.active) {
                 this.filters.query.focus();
                 return;
             }
@@ -130,6 +146,10 @@ class Library {
 
     switchTab(tab) {
         if (!tab) {
+            if (history.state?.back?.startsWith('/patches/')) {
+                this.back();
+                return;
+            }
             history.replaceState(null, '', '/');
             this.route();
             return;
@@ -137,14 +157,19 @@ class Library {
         this.visitSong(`/songs/${tab.id}${tab.query}`, {patch: tab.patch, matches: tab.matches});
     }
 
+    rememberLibrary() {
+        if (this.songPage.active || this.patchPage.active) return;
+        this.libraryScroll = window.scrollY;
+        this.returnFocus = document.activeElement;
+    }
+
     visitSong(url, state) {
         if (this.songPage.active) {
-            // Switching songs keeps Back to results one step away.
-            history.replaceState({...state, fromLibrary: history.state?.fromLibrary}, '', url);
+            // Switching songs keeps the originating list one step away.
+            history.replaceState({...state, back: history.state?.back}, '', url);
         } else {
-            this.libraryScroll = window.scrollY;
-            this.returnFocus = document.activeElement;
-            history.pushState({...state, fromLibrary: true}, '', url);
+            this.rememberLibrary();
+            history.pushState({...state, back: location.pathname + location.search}, '', url);
         }
         this.route();
     }
@@ -154,7 +179,7 @@ class Library {
     }
 
     back() {
-        if (history.state?.fromLibrary) {
+        if (history.state?.back) {
             history.back();
         } else {
             history.replaceState(null, '', '/');
@@ -162,24 +187,34 @@ class Library {
         }
     }
 
-    route() {
+    route(restore = false) {
         this.rememberTab();
+        this.detailView.preview.close();
         const song = location.pathname.match(/^\/songs\/(\d+)$/);
+        const patch = location.pathname.match(/^\/patches\/(\d+)$/);
+        if (!patch) this.patchPage.close();
+        this.songPage.root.hidden = !song;
+        byId('library').hidden = !!(song || patch);
+        if (song || patch) this.detailView.show(history.state?.back);
+        else this.detailView.root.hidden = true;
         if (song) {
             const id = Number(song[1]);
             const tab = this.tabs.items.get(id);
-            byId('library').hidden = true;
             this.songPage.open(id, this.version, tab?.query === location.search ? tab.view : null);
             if (!this.songPage.details) this.tabs.activate(null);
+        } else if (patch) {
+            const release = this.catalog.releases.get(Number(patch[1]));
+            this.tabs.activate(null, this.patchLink);
+            this.setPickers(release?.version ?? this.version);
+            this.patchPage.open(release, restore);
         } else {
-            this.songPage.close();
             this.tabs.activate(null);
-            byId('library').hidden = false;
             document.title = this.libraryTitle;
             this.setPickers(this.version);
             window.scrollTo(0, this.libraryScroll);
             this.returnFocus?.focus({preventScroll: true});
         }
+        this.detailView.toolbar.hidden = !!song && !this.songPage.details;
     }
 
     setPickers(version) {
@@ -190,9 +225,18 @@ class Library {
         this.patchPicker.select.value = version.id;
         this.patchPicker.select.disabled = patches.length === 1;
         this.patchPicker.sync();
+        this.patchLink.href = `/patches/${version.id}`;
+        this.patchLink.hidden = false;
     }
 
     changePatch(version, remember = true) {
+        if (this.patchPage.active) {
+            this.setPickers(version);
+            history.replaceState(history.state, '', this.patchLink.href);
+            this.detailView.resetShare();
+            this.patchPage.open(this.catalog.releases.get(version.id));
+            return;
+        }
         if (this.songPage.active && this.songPage.details) {
             this.songPage.select(version, this.songPage.tab, this.songPage.chartId);
             return;

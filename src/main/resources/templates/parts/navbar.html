@@ -33,6 +33,9 @@
             <div class="search-picker mix" th:insert="~{parts/search/picker :: control('mix', 'mixes', 'layers')}"></div>
             <span id="patch-label" hidden>Game patch</span>
             <div class="search-picker patch" th:insert="~{parts/search/picker :: control('patch', null, null)}"></div>
+            <a id="patch-changes" class="icon-button" title="Patch changes" aria-label="Patch changes" hidden>
+                <i data-icon="changes"></i>
+            </a>
         </div>
     </div>
 </header>

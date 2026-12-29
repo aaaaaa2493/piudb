@@ -40,6 +40,10 @@ public class CatalogService {
         return source.songs().stream().anyMatch(song -> song.id() == id);
     }
 
+    public boolean hasPatch(int id) {
+        return source.versions().stream().anyMatch(version -> version.id() == id);
+    }
+
     public synchronized Snapshot snapshot() throws IOException {
         var times = artwork.coverDirectoryTimes();
         if (!times.equals(directoryTimes)) {

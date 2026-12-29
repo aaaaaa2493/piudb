@@ -21,9 +21,10 @@ public class HomeController {
         development = environment.matchesProfiles("dev");
     }
 
-    @GetMapping({"/", "/songs/{songId:[0-9]{1,9}}"})
-    public String home(@PathVariable(required = false) Integer songId, Model model, HttpServletResponse response) {
-        if (songId != null && !catalog.hasSong(songId)) {
+    @GetMapping({"/", "/songs/{songId:[0-9]{1,9}}", "/patches/{patchId:[0-9]{1,9}}"})
+    public String home(@PathVariable(required = false) Integer songId, @PathVariable(required = false) Integer patchId,
+                       Model model, HttpServletResponse response) {
+        if ((songId != null && !catalog.hasSong(songId)) || (patchId != null && !catalog.hasPatch(patchId))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         if (development) {

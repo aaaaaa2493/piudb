@@ -1,4 +1,4 @@
-#song-page {
+#details {
     max-width: 1140px;
     margin: 0 auto;
     overflow-wrap: anywhere;
@@ -80,9 +80,10 @@
 .song-facts dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
 .chart-jumps { display: flex; flex-wrap: wrap; gap: 5px; }
 .song-info .chart-jumps { margin-top: 16px; }
-.chart-jumps button { border-radius: 5px; }
+.chart-jumps button, .chart-jumps a { border-radius: 5px; }
+.chart-jumps a { display: flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; }
 .chart-jumps .rating { padding: 5px 8px; }
-.chart-jumps button:hover .rating, .chart-jumps [aria-pressed=true] .rating { box-shadow: inset 0 0 0 1px var(--mode); }
+.chart-jumps button:hover .rating, .chart-jumps a:hover .rating, .chart-jumps [aria-pressed=true] .rating { box-shadow: inset 0 0 0 1px var(--mode); }
 .song-labels { display: flex; flex-wrap: wrap; margin-top: 15px; gap: 6px; }
 .release-note { color: #c3c6d1; margin-top: 20px; font-size: 13px; gap: 10px; }
 .release-note .icon { color: var(--accent); }
@@ -257,6 +258,35 @@
 .artwork-change { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .artwork-change.renamed { flex-wrap: nowrap; }
 
+/* Patch changes */
+#patch-page { padding: 8px 0 72px; }
+.patch-heading, #patch-filters, .patch-song, .patch-entry summary { display: flex; align-items: center; }
+.patch-heading { justify-content: space-between; gap: 18px; margin-bottom: 20px; flex-wrap: wrap; }
+.patch-caption { color: var(--accent); font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+#patch-title { outline: none; }
+#patch-counts { margin-top: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+#patch-filters { gap: 10px; }
+#patch-filters .search { width: 250px; }
+#patch-filters .picker { width: 172px; }
+.patch-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+    gap: 32px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+}
+.patch-song { gap: 14px; align-self: start; color: inherit; text-decoration: none; }
+.patch-song:hover strong { color: var(--accent); }
+.patch-song .artwork { width: 96px; border-radius: 7px; flex: none; }
+.patch-song .track strong, .patch-song .track .artist { white-space: normal; }
+.patch-song .track small { color: var(--accent); font-weight: 550; }
+.patch-entry .timeline-entry { display: block; padding: 0; }
+.patch-entry .chart-jumps p { flex-basis: 100%; margin: 0; }
+.patch-entry summary { cursor: pointer; color: var(--muted); width: fit-content; font-size: 12px; gap: 5px; padding: 5px 0; }
+.patch-entry summary::-webkit-details-marker { display: none; }
+.patch-entry summary:hover { color: var(--text); }
+.patch-entry details[open] summary .icon { transform: rotate(180deg); }
+
 /* Cover gallery */
 .artwork-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 24px 16px; }
 .artwork-grid figure { margin: 0; min-width: 0; }
@@ -279,11 +309,19 @@
 }
 
 @media (max-width: 960px) {
+    .patch-entry { gap: 20px; }
+    .patch-song { gap: 10px; }
+    .patch-song .artwork { width: 78px; }
     .song-facts { --fact-gap: 24px; }
     .song-facts dd { font-size: 13px; }
     .chart-heading, .detail-chart { grid-template-columns: 135px repeat(4, 1fr) 18px; gap: 10px; padding: 11px 13px; }
 }
 @media (max-width: 700px) {
+    #patch-filters { width: 100%; flex-wrap: wrap; }
+    #patch-filters .search { min-width: min(100%, 210px); }
+    #patch-filters .picker { flex: 1 0 155px; }
+    .patch-entry { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 0; }
+    .patch-song .track strong { font-size: 16px; }
     .song-toolbar { padding: 14px 0; flex-wrap: wrap; gap: 8px; }
     .song-toolbar .secondary { padding: 0 9px; gap: 6px; }
     #share-url { order: 1; width: 100%; }

@@ -11,6 +11,10 @@ class SongPresets {
         REVIVE: {icon: 'reset', label: 'Returned'},
         DELETE: {icon: 'removed', label: 'Removed'},
         RERATE: {icon: 'rerate', label: 'Rerated'},
+        UPDATE: {icon: 'history', label: 'Updated'},
+        EXISTS: {icon: 'check', label: 'Exists'},
+        RATING: {icon: 'steps', label: 'Rating'},
+        LABEL: {icon: 'steps', label: 'Chart label'},
     };
 
     static tab(id) {
@@ -21,7 +25,7 @@ class SongPresets {
     }
 
     static releaseName({mix, version}) {
-        return mix.name + (version.name === 'default' ? '' : ` ${version.name}`);
+        return mix.name + (version.name === 'default' ? '' : ` ${Fmt.patch(version)}`);
     }
 
     static release(release) {
@@ -185,7 +189,7 @@ class SongPresets {
                 <button type="button" data-patch="${release.version.id}" aria-current="${release === details.current}">
                     ${this.release(release)} ${Icons.svg('arrow')}
                 </button>
-                <div>${events.map(event => this.event(event, details)).join('')}</div>
+                <div>${events.map(event => this.event(event, details.mixes)).join('')}</div>
             </div>`).join('')}</div>`;
     }
 
@@ -238,16 +242,24 @@ class SongPresets {
         return row.previous ? `${HtmlPresets.rating(row.previous)}${Icons.svg('arrow')}${rating}` : rating;
     }
 
-    static chartEvent({operation, release, charts}) {
+    static chartEvent({operation, release, charts, description, tags = []}, songId) {
         const {icon, label} = this.chartChanges[operation];
         const buttons = charts.map(chart => {
             const title = `Chart #${chart.id} · ${this.releaseName(release)}`;
+            if (songId != null) {
+                const rating = chart.mode ? this.ratingChange(chart) : `<span class="song-label">Chart #${chart.id}</span>`;
+                return `<a href="${Fmt.songUrl(songId, release.version.id, chart.id)}"
+                           title="${Fmt.escape(title)}">${rating}</a>`;
+            }
             return `<button type="button" data-chart="${chart.id}" data-patch="${release.version.id}"
                         title="${Fmt.escape(title)}">${this.ratingChange(chart)}</button>`;
         }).join('');
+        const labels = tags.map(tag => `<span class="song-label">${this.historyValue(tag, tag.name)}</span>`).join('');
         return `<div class="history-event" data-type="Charts" data-operation="${operation}">
                     <span>${Icons.svg(icon)}${label}</span>
-                    <div class="chart-jumps" role="group" aria-label="Charts ${label.toLowerCase()}">${buttons}</div>
+                    <div class="chart-jumps" role="group" aria-label="Charts ${label.toLowerCase()}">
+                        ${buttons}${labels}${description ? `<p>${Fmt.escape(description)}</p>` : ''}
+                    </div>
                 </div>`;
     }
 
@@ -259,15 +271,15 @@ class SongPresets {
         return `${Fmt.escape(this.operations[operation] ?? operation)} · ${value}`;
     }
 
-    static artworkName(details, image) {
+    static artworkName(mixes, image) {
         if (image.mixId == null) return 'Original';
-        const mix = details.mixes.get(image.mixId).name;
+        const mix = mixes.get(image.mixId).name;
         return image.series ? `${mix} ${image.series}` : mix;
     }
 
-    static artworkEvent(details, {card, previous, operation}) {
+    static artworkEvent(mixes, {card, previous, operation}) {
         const preview = (image, text = '') => {
-            const title = Fmt.escape(`${this.artworkName(details, image)} · ${image.file}`);
+            const title = Fmt.escape(`${this.artworkName(mixes, image)} · ${image.file}`);
             return `<button type="button" class="open-art" data-original="${HtmlPresets.artworkUrl(image, true)}"
                         title="${title}" aria-label="Enlarge ${title}">${HtmlPresets.artwork(image)}${text}</button>`;
         };
@@ -281,7 +293,7 @@ class SongPresets {
         return `<div class="artwork-change renamed">${preview(previous.card, oldName)}${arrow}${preview(card, name)}</div>`;
     }
 
-    static event({type, row}, details) {
+    static event({type, row}, mixes) {
         let value;
         switch (type) {
             case 'Appearance': return this.availability(row);
@@ -293,7 +305,7 @@ class SongPresets {
             case 'Game ID':
             case 'Label': value = this.historyValue(row, row.name); break;
             case 'Visuals': value = row.lines.map(line => this.historyValue(row, line)).join('<br>'); break;
-            case 'Artwork': value = this.artworkEvent(details, row); break;
+            case 'Artwork': value = this.artworkEvent(mixes, row); break;
         }
         const label = type === 'Rating' && row.previous ? 'Rerate' : type;
         return `<div class="history-event" data-type="${type}">
@@ -317,7 +329,7 @@ class SongPresets {
                     <small>${Fmt.escape(file)} <span class="file-size"></span></small></figure>`);
             };
             for (const card of cards.slice().reverse()) {
-                if (card.hasLarge) add(this.artworkName(details, card), card);
+                if (card.hasLarge) add(this.artworkName(details.mixes, card), card);
             }
             add('Thumbnail', selected.file === file ? selected : details.current.patch.songArtwork(cards), false);
         }
