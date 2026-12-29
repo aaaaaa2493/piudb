@@ -137,6 +137,7 @@ class CatalogSearch {
         for (const {song, titles, fields, charts} of this.entries) {
             if (filters.categories.size && !filters.categories.has(song.category)) continue;
             if (filters.cuts.size && !filters.cuts.has(song.cut)) continue;
+            if (filters.artist && !song.artists.includes(filters.artist)) continue;
             if (filters.minBpm != null && (!song.bpmMax || song.bpmMax < filters.minBpm)) continue;
             if (filters.maxBpm != null && (!song.bpmMin || song.bpmMin > filters.maxBpm)) continue;
 

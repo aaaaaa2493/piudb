@@ -1,0 +1,22 @@
+<fieldset th:fragment="picker(id, label, plural)">
+    <legend th:id="|${id}-label|" th:text="${label}"></legend>
+    <div class="search-picker">
+        <select th:id="${id}" hidden></select>
+        <button type="button" class="picker" aria-expanded="false"
+                th:attr="aria-labelledby=|${id}-label ${id}-value|, aria-controls=|${id}-menu|">
+            <span th:id="|${id}-value|"></span>
+            <i data-icon="chevron"></i>
+        </button>
+        <div th:id="|${id}-menu|" class="picker-menu" hidden>
+            <label class="search">
+                <i data-icon="search"></i>
+                <input type="search" role="combobox" th:placeholder="|Search ${plural}…|"
+                       th:attr="aria-label=|Search ${plural}|, aria-controls=|${id}-options|"
+                       aria-expanded="true" aria-autocomplete="list"
+                       autocomplete="off" autocapitalize="off" spellcheck="false">
+            </label>
+            <div th:id="|${id}-options|" role="listbox" th:attr="aria-labelledby=|${id}-label|" tabindex="-1"></div>
+            <div class="muted" role="status" hidden th:text="|No ${plural} found|"></div>
+        </div>
+    </div>
+</fieldset>

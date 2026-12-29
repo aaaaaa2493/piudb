@@ -3,7 +3,7 @@
 class SearchFilters {
     form = byId('filter-form');
     query = byId('query');
-    stepmaker = new SearchPicker(byId('stepmaker'));
+    pickers = Array.from(this.form.querySelectorAll('.search-picker select'), select => new SearchPicker(select));
     dialog = byId('filter-dialog');
     compact = matchMedia('(max-width: 860px)');
 
@@ -39,13 +39,13 @@ class SearchFilters {
             byId(id).addEventListener('click', () => this.dialog.close());
         }
         this.dialog.addEventListener('close', () => {
-            this.stepmaker.close();
+            for (const picker of this.pickers) picker.close();
             byId('filters').append(this.form);
             this.placeResultType();
             byId('open-filters').setAttribute('aria-expanded', 'false');
         });
         const changeLayout = () => {
-            this.stepmaker.close();
+            for (const picker of this.pickers) picker.close();
             this.dialog.close();
             this.placeResultType();
         };
@@ -86,6 +86,7 @@ class SearchFilters {
             cuts: new Set(values.getAll('cut')),
             minBpm: byId('min-bpm').value ? byId('min-bpm').valueAsNumber : null,
             maxBpm: byId('max-bpm').value ? byId('max-bpm').valueAsNumber : null,
+            artist: byId('artist').value,
             stepmaker: byId('stepmaker').value,
             label: byId('label').value,
             newCharts: byId('new-charts').checked,
@@ -93,7 +94,7 @@ class SearchFilters {
     }
 
     showActive() {
-        this.stepmaker.sync();
+        for (const picker of this.pickers) picker.sync();
         const controls = this.controls();
         byId('active-filters').innerHTML = controls.map((input, index) => {
             let label = input.value;
@@ -102,6 +103,7 @@ class SearchFilters {
             if (input.id === 'new-charts') label = 'New charts';
             if (input.name === 'level') label = `Lv. ${label}`;
             if (input.name === 'mode') label = input.closest('label').title;
+            if (input.matches('.search-picker select')) label = `${byId(input.id + '-label').textContent}: ${label}`;
             return HtmlPresets.chip(index, label);
         }).join('');
         this.form.querySelector('.reset').disabled = !controls.length && !this.query.value;
@@ -127,6 +129,7 @@ class SearchFilters {
             .map(level => HtmlPresets.checkbox('level', level, `<span>${level}</span>`, 'level')).join('');
         this.setChecks('categories', 'category', songs);
         this.setChecks('cuts', 'cut', songs);
+        this.setSelect('artist', 'All artists', songs.flatMap(song => song.artists));
         this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));
         this.setSelect('label', 'All labels', [...songs, ...charts].flatMap(item => item.labels));
 
