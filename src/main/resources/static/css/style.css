@@ -298,6 +298,40 @@ legend { margin-bottom: 12px; color: #e4e6ed; font-size: 13px; font-weight: 650;
     height: 8px;
 }
 
+.search-picker { position: relative; }
+.search-picker .picker { width: 100%; padding: 0 34px 0 13px; font-weight: 550; }
+.search-picker .picker span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.search-picker .picker[aria-expanded=true] .icon { transform: rotate(180deg); }
+.picker-menu {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto;
+    z-index: 2;
+    max-height: min(292px, 45dvh);
+    background: var(--panel);
+    border: 1px solid #373a46;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px #0006;
+}
+.picker-menu.above { inset: auto 0 calc(100% + 6px); flex-direction: column-reverse; }
+.picker-menu .search { flex: none; height: 36px; gap: 8px; margin: 7px; padding: 0 10px; background: var(--base); }
+.picker-menu .search .icon { width: 16px; }
+.picker-menu [role=listbox] { overflow-y: auto; overscroll-behavior: contain; padding: 0 5px 5px; }
+.picker-menu.above [role=listbox] { padding-block: 5px 0; }
+.picker-menu [role=option] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.picker-menu [role=option].active, .picker-menu [role=option]:hover { background: #2a2c36; }
+.picker-menu [aria-selected=true] { color: var(--accent); font-weight: 600; }
+.picker-menu [role=status] { padding: 6px 12px 14px; text-align: center; }
+
 /* Songs and charts */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(223px, 100%), 1fr)); gap: 17px; }
 .song-card, .result-row {
@@ -464,6 +498,7 @@ dialog::backdrop { background: #05060bcd; backdrop-filter: blur(6px); }
     .mode { font-size: 13px; }
     .level { height: 38px; }
     .check { font-size: 14px; }
+    .picker-menu [role=option] { min-height: 40px; font-size: 14px; }
     .navbar:has(.song-tab) { top: -60px; }
     html:has(.song-tab) { scroll-padding-top: 45px; }
     .navbar .container { padding-top: 12px; flex-wrap: wrap; row-gap: 6px; }

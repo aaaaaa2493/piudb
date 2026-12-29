@@ -3,6 +3,7 @@
 class SearchFilters {
     form = byId('filter-form');
     query = byId('query');
+    stepmaker = new SearchPicker(byId('stepmaker'));
     dialog = byId('filter-dialog');
     compact = matchMedia('(max-width: 860px)');
 
@@ -38,11 +39,13 @@ class SearchFilters {
             byId(id).addEventListener('click', () => this.dialog.close());
         }
         this.dialog.addEventListener('close', () => {
+            this.stepmaker.close();
             byId('filters').append(this.form);
             this.placeResultType();
             byId('open-filters').setAttribute('aria-expanded', 'false');
         });
         this.compact.addEventListener('change', () => {
+            this.stepmaker.close();
             this.dialog.close();
             this.placeResultType();
         });
@@ -63,7 +66,7 @@ class SearchFilters {
     }
 
     controls() {
-        return [...this.form.querySelectorAll('input, select')].filter(input =>
+        return [...this.form.querySelectorAll('input:not([type=search]), select')].filter(input =>
             input.type === 'checkbox' ? input.checked : input.value !== '');
     }
 
@@ -88,6 +91,7 @@ class SearchFilters {
     }
 
     showActive() {
+        this.stepmaker.sync();
         const controls = this.controls();
         byId('active-filters').innerHTML = controls.map((input, index) => {
             let label = input.value;
