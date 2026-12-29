@@ -1,7 +1,6 @@
 #song-page {
     max-width: 1140px;
     margin: 0 auto;
-    padding-bottom: 72px;
     overflow-wrap: anywhere;
 }
 .song-toolbar, #back-library, .song-hero, .song-facts, .release-note, #song-tabs, #song-tabs button,
@@ -111,7 +110,7 @@
     border-radius: 3px 3px 0 0;
 }
 #chart-count, .chart-group h3 span { background: #ffffff10; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
-#song-content { padding-top: 20px; }
+#song-content { padding: 20px 0 72px; }
 .tab-caption, .song-empty { color: var(--muted); font-size: 13px; margin: 0; }
 .song-empty { padding: 44px 0; text-align: center; }
 .tab-caption { padding: 8px 0; }

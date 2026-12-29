@@ -133,11 +133,4 @@ class HtmlPresets {
                     <button class="secondary" type="reset" form="filter-form">Clear search and filters</button>
                 </div>`;
     }
-
-    static loadError() {
-        return `<div class="empty">
-                    <h2>Couldn’t load the song database</h2>
-                    <button type="button" class="secondary" id="retry">Try again</button>
-                </div>`;
-    }
 }

@@ -61,13 +61,13 @@ class SongPage {
     open(id, preferred, view) {
         this.root.hidden = false;
         const source = this.catalog.song(id);
-        this.tabs.hidden = !source;
-        byId('share-song').hidden = !source;
+        this.tabs.hidden = this.content.hidden = !source;
+        this.root.querySelector('.song-toolbar').hidden = !source;
         if (!source) {
             this.details = null;
             document.title = 'Song not found · PIUDB';
-            this.overview.innerHTML = '<div class="empty"><h1 id="song-title">Song not found</h1>This song is not in the current database.</div>';
-            this.content.textContent = '';
+            this.overview.innerHTML = byId('missing-song').innerHTML;
+            byId('song-title').focus();
             return;
         }
         this.details = new SongDetails(this.catalog, source);

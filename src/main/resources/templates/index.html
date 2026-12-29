@@ -5,6 +5,9 @@
 <header th:replace="~{parts/navbar}"></header>
 <main class="container">
     <div id="loading" role="status">Loading the song database…</div>
+    <div id="catalog-error" role="alert" hidden>
+        <section th:replace="~{parts/error :: page(null, false)}"></section>
+    </div>
     <div id="library" hidden>
         <aside th:replace="~{parts/search/filters}"></aside>
         <section th:replace="~{parts/search/results}"></section>

@@ -19,9 +19,10 @@ class Library {
             new Library(new Catalog(data));
         } catch (error) {
             console.error(error);
-            loading.hidden = false;
-            loading.innerHTML = HtmlPresets.loadError();
-            byId('retry').onclick = () => location.reload();
+            document.title = 'Library unavailable · PIUDB';
+            document.querySelector('.navbar').classList.add('error-header');
+            loading.hidden = byId('library').hidden = byId('song-page').hidden = true;
+            byId('catalog-error').hidden = false;
         }
     }
 

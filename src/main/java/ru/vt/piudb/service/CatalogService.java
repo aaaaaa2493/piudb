@@ -42,6 +42,10 @@ public class CatalogService {
         return source.mixes();
     }
 
+    public boolean hasSong(int id) {
+        return source.songs().stream().anyMatch(song -> song.id() == id);
+    }
+
     public synchronized Snapshot snapshot() throws IOException {
         var times = artwork.coverDirectoryTimes();
         if (!times.equals(directoryTimes)) {

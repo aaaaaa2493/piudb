@@ -1,0 +1,88 @@
+<section th:fragment="page(code, missingSong)" class="error-page"
+         th:with="retry=${code == null or code >= 500 or code == 408 or code == 429}">
+    <div class="error-art">
+        <span class="error-steps" aria-hidden="true"></span>
+        <strong th:if="${code != null}" th:text="${code}"></strong>
+        <svg th:if="${code == null}" viewBox="0 0 80 80" fill="none" stroke="currentColor"
+             stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22a28 10 0 1 0 56 0 28 10 0 1 0-56 0Zm0 0v36c0 5 10 9 23 10m33-46v11M12 40c0 5 11 10 26 10"/>
+            <circle cx="59" cy="58" r="16"/>
+            <path d="M59 50v9m0 7h.01"/>
+        </svg>
+        <span class="error-steps" aria-hidden="true"></span>
+    </div>
+    <th:block th:switch="${code}">
+        <th:block th:case="null">
+            <h1>Couldn’t load the song library</h1>
+            <p>Check your connection and try again.</p>
+        </th:block>
+        <th:block th:case="400">
+            <h1>Invalid request</h1>
+            <p>Check the address and try again.</p>
+        </th:block>
+        <th:block th:case="401">
+            <h1>Sign-in required</h1>
+            <p>You need to be signed in to view this page.</p>
+        </th:block>
+        <th:block th:case="403">
+            <h1>Access denied</h1>
+            <p>You don’t have permission to view this page.</p>
+        </th:block>
+        <th:block th:case="404">
+            <h1 th:if="${missingSong}" id="song-title" tabindex="-1">Song not found</h1>
+            <h1 th:unless="${missingSong}">Page not found</h1>
+            <p th:if="${missingSong}">Try searching the library by song title or artist.</p>
+            <p th:unless="${missingSong}">Check the address or search the song library.</p>
+        </th:block>
+        <th:block th:case="405">
+            <h1>Method not allowed</h1>
+            <p>This page doesn’t support that action.</p>
+        </th:block>
+        <th:block th:case="408">
+            <h1>Request timed out</h1>
+            <p>The request took too long. Check your connection and try again.</p>
+        </th:block>
+        <th:block th:case="410">
+            <h1>Page removed</h1>
+            <p>This page is no longer available.</p>
+        </th:block>
+        <th:block th:case="429">
+            <h1>Too many requests</h1>
+            <p>Wait a moment before trying again.</p>
+        </th:block>
+        <th:block th:case="500">
+            <h1>Something went wrong</h1>
+            <p>We couldn’t load this page. Please try again in a moment.</p>
+        </th:block>
+        <th:block th:case="504">
+            <h1>Gateway timeout</h1>
+            <p>The server took too long to respond. Please try again in a moment.</p>
+        </th:block>
+        <th:block th:case="*">
+            <th:block th:if="${code >= 500}">
+                <h1>Temporarily unavailable</h1>
+                <p>We couldn’t reach the service. Please try again in a moment.</p>
+            </th:block>
+            <th:block th:unless="${code >= 500}">
+                <h1>Request failed</h1>
+                <p>We couldn’t process this request. Check the address and try again.</p>
+            </th:block>
+        </th:block>
+    </th:block>
+    <div class="error-actions">
+        <a th:if="${retry}" href="" class="primary" id="retry">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>
+            </svg>
+            Try again
+        </a>
+        <a th:if="${code != null}" href="/" th:class="${retry ? 'secondary' : 'primary'}">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 12H4m7-7-7 7 7 7"/>
+            </svg>
+            Back to library
+        </a>
+    </div>
+</section>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" th:with="code=${status >= 400 and status < 600 ? status : 500},
+                        missingSong=${code == 404 and path != null and path.matches('/songs/[0-9]+')},
+                        reason=${missingSong ? 'Song not found' : (code == 500 ? 'Server error' : error)}">
+<head th:replace="~{parts/head :: head(|${code} · ${reason} · PIUDB|)}"></head>
+<body>
+<header class="navbar error-header">
+    <div class="container">
+        <a th:replace="~{parts/navbar :: brand}"></a>
+    </div>
+</header>
+<main class="container">
+    <section th:replace="~{parts/error :: page(${code}, ${missingSong})}"></section>
+</main>
+</body>
+</html>
