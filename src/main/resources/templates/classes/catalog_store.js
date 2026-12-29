@@ -22,7 +22,7 @@ class CatalogStore {
                 return {data: await saved.json(), offline: false};
             }
 
-            const data = await this.#read(cache ? response.clone() : response);
+            const data = await this.read(cache ? response.clone() : response);
             if (cache) {
                 // A failed write (e.g. quota exceeded) must not discard fresh data.
                 await cache.put(url, response).catch(() => {});
@@ -33,11 +33,11 @@ class CatalogStore {
                 saved = await fetch(url, {cache: "only-if-cached", mode: "same-origin"}).catch(() => null);
             }
             if (!saved?.ok) throw error;
-            return {data: await this.#read(saved), offline: true};
+            return {data: await this.read(saved), offline: true};
         }
     }
 
-    static async #read(response) {
+    static async read(response) {
         if (!response.ok) throw new Error(`Catalog: HTTP ${response.status}`);
         const data = await response.json();
         if (!["mixes", "versions", "modes", "songs"].every(key => Array.isArray(data?.[key]))) {

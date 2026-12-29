@@ -33,7 +33,8 @@ class SongTabs {
             this.refreshPin();
             this.save();
         });
-        new ResizeObserver(() => this.layout()).observe(this.bar);
+        if (window.ResizeObserver) new ResizeObserver(() => this.layout()).observe(this.bar);
+        else window.addEventListener('resize', () => this.layout());
         this.restore(catalog);
     }
 
@@ -43,8 +44,8 @@ class SongTabs {
             for (const item of saved) {
                 const source = catalog.song(item.id);
                 if (!source || !item.query?.startsWith('?') || this.items.has(item.id)) continue;
-                item.pinned ??= false;
-                item.title ??= source.title;
+                item.pinned = item.pinned ?? false;
+                item.title = item.title ?? source.title;
                 this.items.set(item.id, item);
                 this.render(item);
             }
@@ -110,10 +111,12 @@ class SongTabs {
     activate(id) {
         this.active = id;
         this.refreshPin();
-        byId('nav-search').ariaCurrent = id == null ? 'page' : null;
-        for (const element of this.strip.children) {
-            element.querySelector('a').ariaCurrent = Number(element.dataset.song) === id ? 'page' : null;
-        }
+        const current = document.querySelector('.navbar [aria-current=page]');
+        current?.removeAttribute('aria-current');
+        current?.closest('.song-tab')?.classList.remove('active');
+        const tab = this.strip.querySelector(`[data-song="${id}"]`);
+        tab?.classList.add('active');
+        (tab?.querySelector('a') ?? byId('nav-search')).setAttribute('aria-current', 'page');
         this.layout();
     }
 
@@ -133,6 +136,7 @@ class SongTabs {
 
     layout() {
         this.bar.hidden = !this.items.size;
+        document.documentElement.classList.toggle('has-song-tabs', !this.bar.hidden);
         if (this.bar.hidden) return;
         const minimum = parseFloat(getComputedStyle(this.bar).getPropertyValue('--tab-min'));
         const overflow = this.items.size * minimum > this.bar.clientWidth;

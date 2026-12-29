@@ -44,39 +44,39 @@ class Catalog {
 }
 
 class CatalogPatch {
-    #distance = new Map();
+    distance = new Map();
 
     constructor(versionId, parents, modeOrder) {
         this.modeOrder = modeOrder;
         // Only the selected patch and its ancestors can supply values.
-        while (parents.has(versionId) && !this.#distance.has(versionId)) {
-            this.#distance.set(versionId, this.#distance.size);
+        while (parents.has(versionId) && !this.distance.has(versionId)) {
+            this.distance.set(versionId, this.distance.size);
             this.rootId = versionId;
             versionId = parents.get(versionId);
         }
     }
 
-    #distanceTo(row) {
-        return this.#distance.get(row?.versionId) ?? Infinity;
+    distanceTo(row) {
+        return this.distance.get(row?.versionId) ?? Infinity;
     }
 
     latest(rows) {
         let latest;
         for (const row of rows) {
-            if (this.#distanceTo(row) < this.#distanceTo(latest)) latest = row;
+            if (this.distanceTo(row) < this.distanceTo(latest)) latest = row;
         }
         return latest;
     }
 
     onBranch(rows) {
-        return rows.filter(row => this.#distance.has(row.versionId))
-            .sort((a, b) => this.#distanceTo(a) - this.#distanceTo(b));
+        return rows.filter(row => this.distance.has(row.versionId))
+            .sort((a, b) => this.distanceTo(a) - this.distanceTo(b));
     }
 
     latestBy(rows, key) {
         const latest = new Map();
         for (const row of rows) {
-            if (this.#distanceTo(row) < this.#distanceTo(latest.get(row[key]))) {
+            if (this.distanceTo(row) < this.distanceTo(latest.get(row[key]))) {
                 latest.set(row[key], row);
             }
         }
@@ -101,8 +101,8 @@ class CatalogPatch {
         // A revival keeps the first appearance on this branch.
         let first = last;
         for (const change of history) {
-            if (change.operation === 'DELETE' || !this.#distance.has(change.versionId)) continue;
-            if (this.#distanceTo(change) > this.#distanceTo(first)) first = change;
+            if (change.operation === 'DELETE' || !this.distance.has(change.versionId)) continue;
+            if (this.distanceTo(change) > this.distanceTo(first)) first = change;
         }
         return first.versionId;
     }

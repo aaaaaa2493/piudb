@@ -6,8 +6,8 @@ class Fmt {
     static number = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
 
     static escape(value) {
-        return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+        return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     static bpm(song) {
@@ -109,7 +109,7 @@ class HtmlPresets {
     }
 
     static songCard({song, charts, other}, index, patch) {
-        return `<a class="song-card" data-result="${index}" href="${Fmt.songUrl(song.id, patch)}">
+        return `<a class="song-card${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch)}">
                     ${this.cover(song, other)}
                     ${this.songInfo(song, this.bpm(song))}
                     ${this.ratings(charts)}
@@ -120,8 +120,9 @@ class HtmlPresets {
         const details = chart
             ? `<span class="chart-info">${this.rating(chart)}<span>${Fmt.escape(chart.stepmaker)}</span></span>`
             : this.ratings(charts);
-        return `<a class="result-row" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
-                    ${this.cover(song)}${this.songInfo(song, other && !chart ? this.otherMix(song) : '')}${details}${this.bpm(song)}
+        const otherSong = other && !chart;
+        return `<a class="result-row${otherSong ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
+                    ${this.cover(song)}${this.songInfo(song, otherSong ? this.otherMix(song) : '')}${details}${this.bpm(song)}
                 </a>`;
     }
 

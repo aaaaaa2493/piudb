@@ -33,7 +33,7 @@ class SongPresets {
         if (!release) return 'Unknown';
         // The catalog lists all patches of the mix, newest first.
         const versions = details.catalog.versionsFor(release.mix.id);
-        const boundary = column === 'first' ? versions.at(-1) : versions[0];
+        const boundary = column === 'first' ? versions[versions.length - 1] : versions[0];
         return release.version === boundary ? Fmt.escape(release.mix.name) : this.release(release);
     }
 

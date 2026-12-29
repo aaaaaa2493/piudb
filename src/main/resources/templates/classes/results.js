@@ -20,7 +20,7 @@ class SearchResultGroup {
         this.patch = patch;
         this.displayed = 0;
         this.container.className = view;
-        this.container.replaceChildren();
+        this.container.textContent = '';
         this.more.hidden = true;
     }
 

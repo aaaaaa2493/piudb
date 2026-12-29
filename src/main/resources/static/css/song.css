@@ -1,6 +1,6 @@
 #song-page {
     max-width: 1140px;
-    margin-inline: auto;
+    margin: 0 auto;
     padding-bottom: 72px;
     overflow-wrap: anywhere;
 }
@@ -64,7 +64,7 @@
 #song-title { font-size: clamp(34px, 3.4vw, 50px); margin: 0 0 4px; outline: none; line-height: 1.07; }
 .alternate-titles { color: var(--muted); font-size: 14px; }
 .detail-artist { font-size: 18px; font-weight: 500; color: #dedfe7; margin-top: 9px; }
-.song-facts { --fact-gap: 36px; margin-top: 18px; flex-wrap: wrap; gap: 13px var(--fact-gap); overflow: clip; }
+.song-facts { --fact-gap: 36px; margin-top: 18px; flex-wrap: wrap; gap: 13px var(--fact-gap); overflow: hidden; }
 .song-facts dl { display: flex; margin: 0; gap: inherit; }
 .song-facts dl:first-child { flex-wrap: wrap; }
 .song-facts dl > div { position: relative; }
@@ -72,7 +72,9 @@
 .song-facts dl > div::before {
     content: "";
     position: absolute;
-    inset: 0 auto 0 calc(var(--fact-gap) / -2);
+    top: 0;
+    bottom: 0;
+    left: calc(var(--fact-gap) / -2);
     border-left: 1px solid var(--line);
 }
 .song-facts dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
@@ -101,7 +103,9 @@
 #song-tabs button[aria-pressed=true]::after {
     content: "";
     position: absolute;
-    inset: auto 0 -1px;
+    bottom: -1px;
+    left: 0;
+    right: 0;
     height: 3px;
     background: var(--accent);
     border-radius: 3px 3px 0 0;
@@ -175,17 +179,17 @@
     display: grid;
     grid-template-columns: minmax(145px, 21%) minmax(0, 1fr);
     gap: 24px;
-    padding-block: 18px;
+    padding: 18px 0;
     border-bottom: 1px solid var(--line);
 }
-.mix-releases h3 { margin-block: 8px; font-size: 17px; }
+.mix-releases h3 { margin: 8px 0; font-size: 17px; }
 .mix-releases > div { display: flex; flex-wrap: wrap; gap: 7px; }
 .mix-releases button { color: #d3d5df; }
-.timeline-entry { padding-block: 14px; font-size: 13px; }
+.timeline-entry { padding: 14px 0; font-size: 13px; }
 .timeline-entry:last-child { border-bottom: 0; }
 .timeline-entry > button {
     align-self: start;
-    padding-block: 3px;
+    padding: 3px 0;
     gap: 6px;
     text-align: left;
     justify-self: start;
@@ -240,7 +244,9 @@
 .history-event del::after {
     content: "";
     position: absolute;
-    inset: 50% -4px auto;
+    top: 50%;
+    left: -4px;
+    right: -4px;
     height: 3px;
     background: #ff777b;
     border-radius: 2px;
@@ -257,18 +263,27 @@
 .artwork-grid figcaption { margin-top: 10px; gap: 10px; font-weight: 600; }
 .artwork-grid figcaption span { font-size: 11px; color: var(--accent); }
 .artwork-grid small { color: var(--muted); }
-#art-preview { max-width: 94vw; max-height: 92dvh; }
+#art-preview { max-width: 94vw; max-height: 92vh; max-height: 92dvh; }
 #art-preview .icon-button { top: 12px; bottom: auto; }
-#art-preview img { display: block; max-width: 93vw; max-height: 91dvh; }
+#art-preview img { display: block; max-width: 93vw; max-height: 91vh; max-height: 91dvh; }
+
+.no-flex-gap .song-toolbar button, .no-flex-gap .history-filters label + label { margin-left: 6px; }
+.no-flex-gap .chart-jumps button, .no-flex-gap .chart-modes button,
+.no-flex-gap .mix-releases button, .no-flex-gap .song-label { margin: 2px; }
+@media (min-width: 701px) {
+    .no-flex-gap .detail-cover, .no-flex-gap #song-tabs button { margin-right: 24px; }
+    .no-flex-gap .song-facts dl > div { margin-right: var(--fact-gap); }
+    .no-flex-gap .chart-level .rating { margin-right: 12px; }
+}
 
 @media (max-width: 960px) {
     .song-facts { --fact-gap: 24px; }
     .song-facts dd { font-size: 13px; }
-    .chart-heading, .detail-chart { grid-template-columns: 135px repeat(4, 1fr) 18px; gap: 10px; padding-inline: 13px; }
+    .chart-heading, .detail-chart { grid-template-columns: 135px repeat(4, 1fr) 18px; gap: 10px; padding: 11px 13px; }
 }
 @media (max-width: 700px) {
-    .song-toolbar { padding-block: 14px; flex-wrap: wrap; gap: 8px; }
-    .song-toolbar .secondary { padding-inline: 9px; gap: 6px; }
+    .song-toolbar { padding: 14px 0; flex-wrap: wrap; gap: 8px; }
+    .song-toolbar .secondary { padding: 0 9px; gap: 6px; }
     #share-url { order: 1; width: 100%; }
     .song-hero { display: block; }
     .detail-cover { width: 100%; margin: 0 auto 18px; }
@@ -302,8 +317,8 @@
     .chart-labels:empty { display: none; }
     .detail-chart > .icon { grid-column: 3; grid-row: 1 / 3; }
     .chart-detail { padding: 14px 12px 4px; }
-    .mix-releases, .timeline-entry { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 12px; }
-    .mix-releases h3 { margin-block: 4px; }
+    .mix-releases, .timeline-entry { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
+    .mix-releases h3 { margin: 4px 0; }
     .history-event { grid-template-columns: 80px minmax(0, 1fr); gap: 8px; }
     .history-event[data-type=Charts] > span .icon { display: none; }
     .history-event strong + span { display: block; margin: 2px 0 0; }

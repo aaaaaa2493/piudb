@@ -209,9 +209,9 @@ class Library {
     }
 
     update() {
-        const search = this.filters.searchAllVersions
-            ? this.allSearch ??= CatalogSearch.allVersions(this.catalog, this.version)
-            : this.patchSearch;
+        const allVersions = this.filters.searchAllVersions;
+        if (allVersions && !this.allSearch) this.allSearch = CatalogSearch.allVersions(this.catalog, this.version);
+        const search = allVersions ? this.allSearch : this.patchSearch;
         if (this.search !== search) {
             this.search = search;
             this.filters.setOptions(search.songs, this.catalog.modes);

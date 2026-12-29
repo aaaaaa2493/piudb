@@ -67,7 +67,7 @@ class SongPage {
             this.details = null;
             document.title = 'Song not found · PIUDB';
             this.overview.innerHTML = '<div class="empty"><h1 id="song-title">Song not found</h1>This song is not in the current database.</div>';
-            this.content.replaceChildren();
+            this.content.textContent = '';
             return;
         }
         this.details = new SongDetails(this.catalog, source);

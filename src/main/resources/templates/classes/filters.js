@@ -44,11 +44,13 @@ class SearchFilters {
             this.placeResultType();
             byId('open-filters').setAttribute('aria-expanded', 'false');
         });
-        this.compact.addEventListener('change', () => {
+        const changeLayout = () => {
             this.stepmaker.close();
             this.dialog.close();
             this.placeResultType();
-        });
+        };
+        if (this.compact.addEventListener) this.compact.addEventListener('change', changeLayout);
+        else this.compact.addListener(changeLayout);
     }
 
     placeResultType() {
@@ -116,13 +118,13 @@ class SearchFilters {
         byId('mode-options').innerHTML = names.map(({code, name}) =>
             `<label class="mode" data-mode="${Fmt.escape(code)}" title="${Fmt.escape(name)}">
                 <input type="checkbox" name="mode" value="${Fmt.escape(code)}">
-                <b>${Fmt.escape(Fmt.mode(code))}</b>${Fmt.escape(name.replace(' Performance', ' Perf.'))}
+                <span><b>${Fmt.escape(Fmt.mode(code))}</b>${Fmt.escape(name.replace(' Performance', ' Perf.'))}</span>
             </label>`).join('');
         const levels = new Set(charts.map(chart => chart.level));
         byId('level-options').innerHTML = [...levels]
             .sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
             .map(Fmt.level)
-            .map(level => HtmlPresets.checkbox('level', level, level, 'level')).join('');
+            .map(level => HtmlPresets.checkbox('level', level, `<span>${level}</span>`, 'level')).join('');
         this.setChecks('categories', 'category', songs);
         this.setChecks('cuts', 'cut', songs);
         this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));
