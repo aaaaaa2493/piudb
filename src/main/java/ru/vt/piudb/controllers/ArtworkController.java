@@ -21,6 +21,7 @@ import java.util.Optional;
 @RequestMapping("/img")
 public class ArtworkController {
     private static final CacheControl CACHE = CacheControl.maxAge(Duration.ofDays(1)).cachePublic();
+    private static final MediaType AVIF = new MediaType("image", "avif");
 
     private final ArtworkService artwork;
 
@@ -30,22 +31,29 @@ public class ArtworkController {
 
     @GetMapping("/card/{filename}")
     public ResponseEntity<Resource> card(@PathVariable String filename) throws IOException {
-        return image(artwork.thumbnail(filename));
+        return image(artwork.thumbnail(filename), MediaType.IMAGE_PNG);
     }
 
     @GetMapping({"/card_big/{filename}", "/card_big/{mixId:[0-9]{1,9}}/{filename}"})
     public ResponseEntity<Resource> bigCard(@PathVariable(required = false) Integer mixId,
                                              @PathVariable String filename) throws IOException {
-        return image(artwork.cover(mixId, filename));
+        return image(artwork.cover(mixId, filename), MediaType.IMAGE_PNG);
     }
 
-    private ResponseEntity<Resource> image(Optional<Path> file) throws IOException {
+    @GetMapping({"/{folder:avif_card|avif_card_big}/{filename}",
+            "/{folder:avif_card|avif_card_big}/{mixId:[0-9]{1,9}}/{filename}"})
+    public ResponseEntity<Resource> avif(@PathVariable String folder, @PathVariable(required = false) Integer mixId,
+                                         @PathVariable String filename) throws IOException {
+        return image(artwork.avif(mixId, filename, folder.equals("avif_card_big")), AVIF);
+    }
+
+    private ResponseEntity<Resource> image(Optional<Path> file, MediaType type) throws IOException {
         if (file.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         var path = file.get();
         return ResponseEntity.ok()
-                .contentType(MediaType.IMAGE_PNG)
+                .contentType(type)
                 .cacheControl(CACHE)
                 .lastModified(Files.getLastModifiedTime(path).toMillis())
                 .body(new FileSystemResource(path));

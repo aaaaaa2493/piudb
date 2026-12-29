@@ -154,11 +154,14 @@ class SongPage {
         } else if (mode) {
             this.filterMode(button);
         } else if (button.classList.contains('open-art')) {
-            const image = button.querySelector('img');
-            if (!image || image.hidden) return;
-            const preview = this.preview.querySelector('img');
-            preview.alt = `${this.details.source.title} artwork`;
-            preview.src = image.src;
+            const picture = button.querySelector('picture');
+            if (!picture || button.disabled) return;
+            const preview = picture.cloneNode(true);
+            preview.removeAttribute('class');
+            const image = preview.querySelector('img');
+            image.alt = `${this.details.source.title} artwork`;
+            image.loading = 'eager';
+            this.preview.querySelector('picture').replaceWith(preview);
             this.preview.showModal();
         }
     }

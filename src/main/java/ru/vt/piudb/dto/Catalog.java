@@ -34,13 +34,15 @@ public record Catalog(List<Mix> mixes, List<Version> versions, List<Mode> modes,
 
     public record Category(int versionId, String name) {}
 
-    public record Card(String file, List<Change> history, boolean hasLarge, List<Cover> covers) {
+    public record Card(String file, List<Change> history, boolean hasLarge, List<Cover> covers, Avif avif) {
         public Card(String file, List<Change> history) {
-            this(file, history, false, List.of());
+            this(file, history, false, List.of(), null);
         }
     }
 
-    public record Cover(int versionId, int mixId) {}
+    public record Cover(int versionId, int mixId, Avif avif) {}
+
+    public record Avif(boolean thumbnail, boolean large) {}
 
     public record Tag(int versionId, String name, String operation) {}
 

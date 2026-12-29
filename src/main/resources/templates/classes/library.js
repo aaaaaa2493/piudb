@@ -67,9 +67,16 @@ class Library {
             byId('query').focus();
         });
         document.addEventListener('error', event => {
-            if (!event.target.matches?.('.artwork img')) return;
-            event.target.hidden = true;
-            const preview = event.target.closest('.open-art');
+            const image = event.target;
+            if (!image.matches?.('.artwork img, #art-preview img')) return;
+            // A supported format can still fail to download or decode.
+            const source = image.parentElement.querySelector('source');
+            if (source && image.currentSrc !== image.src) {
+                source.remove();
+                return;
+            }
+            image.hidden = true;
+            const preview = image.closest('.open-art');
             if (preview) {
                 preview.disabled = true;
                 preview.setAttribute('aria-label', 'Artwork unavailable');

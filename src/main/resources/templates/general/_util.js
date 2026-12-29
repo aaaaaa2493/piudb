@@ -53,19 +53,22 @@ class HtmlPresets {
                 </button>`;
     }
 
-    static artworkUrl(song, large = false) {
-        let path = 'card';
-        if (large && song.hasLarge) {
-            path = song.coverMixId == null ? 'card_big' : `card_big/${song.coverMixId}`;
-        }
-        return `/img/${path}/${encodeURIComponent(song.card)}`;
+    static artworkUrl(image, large, avif = false) {
+        const big = large && image.hasLarge;
+        const folder = (avif ? 'avif_' : '') + (big ? 'card_big' : 'card');
+        const mix = (avif || big) && image.mixId != null ? `${image.mixId}/` : '';
+        const file = avif ? image.file.replace(/\.png$/, '.avif') : image.file;
+        return `/img/${folder}/${mix}${encodeURIComponent(file)}`;
     }
 
-    static artwork(song, large = false) {
-        const image = song.card
-            ? `<img src="${this.artworkUrl(song, large)}" alt="" ${large ? '' : 'loading="lazy"'}>`
+    static artwork(image, large = false) {
+        if (!image) return '<span class="artwork"></span>';
+        const source = (large ? image.avif?.large : image.avif?.thumbnail)
+            ? `<source type="image/avif" srcset="${this.artworkUrl(image, large, true)}">`
             : '';
-        return `<span class="artwork">${image}</span>`;
+        return `<picture class="artwork">${source}
+                    <img src="${this.artworkUrl(image, large)}" alt="" ${large ? '' : 'loading="lazy"'}>
+                </picture>`;
     }
 
     static rating(chart) {
@@ -90,7 +93,7 @@ class HtmlPresets {
                     ${other ? this.otherMix(song) : ''}
                     ${cut ? `<small class="cut" title="Cut: ${cut}">${cut}</small>` : ''}
                 </span>` : '';
-        return `<span class="cover">${this.artwork(song)}${labels}</span>`;
+        return `<span class="cover">${this.artwork(song.artwork)}${labels}</span>`;
     }
 
     static songInfo(song, extra = '') {

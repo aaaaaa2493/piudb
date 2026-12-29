@@ -90,6 +90,10 @@ class CatalogPatch {
             .map(tag => tag.name);
     }
 
+    artwork(card) {
+        return card ? new Artwork(card, this.latest(card.covers ?? [])) : null;
+    }
+
     introduced(history) {
         const last = this.latest(history);
         if (!last || last.operation === 'DELETE') return null;
@@ -125,12 +129,20 @@ class CatalogPatch {
     }
 }
 
+class Artwork {
+    constructor(card, variant) {
+        this.file = card.file;
+        this.mixId = variant?.mixId;
+        this.hasLarge = !!variant || card.hasLarge;
+        this.avif = (variant ?? card).avif;
+    }
+}
+
 class Song {
     constructor(song, patch, introduced) {
         const titles = patch.latestBy(song.titles, 'language');
         const bpm = patch.latest(song.bpms);
         const card = song.cards.find(card => patch.introduced(card.history) !== null) ?? song.cards[0];
-        const cover = patch.latest(card?.covers ?? []);
 
         this.id = song.id;
         this.title = titles.get('en')?.text ?? song.title;
@@ -141,9 +153,7 @@ class Song {
         this.category = patch.latest(song.categories)?.name ?? '';
         this.bpmMin = bpm?.min ?? null;
         this.bpmMax = bpm?.max ?? null;
-        this.card = card?.file ?? null;
-        this.coverMixId = cover?.mixId ?? null;
-        this.hasLarge = !!cover || !!card?.hasLarge;
+        this.artwork = patch.artwork(card);
         this.identifier = patch.tags(song.identifiers)[0] ?? '';
         this.labels = patch.tags(song.labels);
         this.introduced = introduced;

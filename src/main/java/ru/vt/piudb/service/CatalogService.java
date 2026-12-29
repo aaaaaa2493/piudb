@@ -2,6 +2,7 @@ package ru.vt.piudb.service;
 
 import org.springframework.stereotype.Service;
 import ru.vt.piudb.dto.Catalog;
+import ru.vt.piudb.dto.Catalog.Avif;
 import ru.vt.piudb.dto.Catalog.Card;
 import ru.vt.piudb.dto.Catalog.Cover;
 import ru.vt.piudb.repository.ArtworkRepository;
@@ -18,7 +19,6 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Service
 public class CatalogService {
@@ -54,7 +54,7 @@ public class CatalogService {
     }
 
     private Catalog withCovers() throws IOException {
-        Set<String> large = artwork.coverFiles();
+        Map<String, Avif> large = artwork.coverFiles(null);
         Map<String, List<Cover>> variants = new HashMap<>();
         Map<Integer, Integer> versionMixes = new HashMap<>();
         source.versions().forEach(version -> versionMixes.put(version.id(), version.mixId()));
@@ -63,23 +63,21 @@ public class CatalogService {
             if (!artwork.hasVariants(mix.name())) {
                 continue;
             }
-            Set<String> files = artwork.variantFiles(mix.name());
+            Map<String, Avif> files = artwork.coverFiles(mix.name());
             // A mix-wide cover starts at the first patch of each branch in this mix.
             for (var version : source.versions()) {
                 if (version.mixId() != mix.id() || Integer.valueOf(mix.id()).equals(versionMixes.get(version.parentId()))) {
                     continue;
                 }
-                var cover = new Cover(version.id(), mix.id());
-                for (String file : files) {
-                    variants.computeIfAbsent(file, _ -> new ArrayList<>()).add(cover);
-                }
+                files.forEach((file, avif) -> variants.computeIfAbsent(file, _ -> new ArrayList<>())
+                        .add(new Cover(version.id(), mix.id(), avif)));
             }
         }
 
         List<Catalog.Song> songs = source.songs().stream()
                 .map(song -> song.withCards(song.cards().stream()
-                        .map(card -> new Card(card.file(), card.history(), large.contains(card.file()),
-                                variants.getOrDefault(card.file(), List.of())))
+                        .map(card -> new Card(card.file(), card.history(), large.containsKey(card.file()),
+                                variants.getOrDefault(card.file(), List.of()), large.get(card.file())))
                         .toList()))
                 .toList();
         return new Catalog(source.mixes(), source.versions(), source.modes(), songs);

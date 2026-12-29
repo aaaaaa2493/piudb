@@ -353,7 +353,7 @@ legend { margin-bottom: 12px; color: #e4e6ed; font-size: 13px; font-weight: 650;
 [data-result]:has(.other-mix):not(:hover, :focus-visible) .ratings { filter: saturate(.5) brightness(.92); }
 .cover, .artwork { display: block; position: relative; width: 100%; overflow: hidden; }
 .artwork { aspect-ratio: 16 / 9; background: #242630 url(/img/logo.svg) no-repeat center / 28px; }
-.artwork img { display: block; height: 100%; width: 100%; object-fit: cover; }
+.artwork img { display: block; height: 100%; width: 100%; object-fit: contain; }
 .bpm { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; color: #c8cbd7; font-size: 12px; }
 .bpm .icon { height: 14px; width: 14px; }
 .other-mix { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); min-width: 0; }

@@ -21,6 +21,8 @@ piudb/
     artwork/
         card/
         card_big/
+        avif_card/
+        avif_card_big/
 ```
 
 Run `java -jar piudb.jar` from that directory. The default paths are relative to the working directory. To store data elsewhere, set these environment variables:
@@ -39,10 +41,28 @@ Copy `card/` and `card_big/` from `2493.ru-sources/src/main/resources/static/img
 | `artwork/card/` | Thumbnails named as in the catalog. |
 | `artwork/card_big/` | Default large covers with the same filenames. |
 | `artwork/card_big/XX/`, `artwork/card_big/Phoenix/`, `artwork/card_big/Phoenix 2/` | Widescreen variants. |
+| `artwork/avif_card/`, `artwork/avif_card_big/` | Optional AVIF thumbnails and large covers, mirroring `card_big/`. |
 
-PIUDB adds available large covers to the in-memory catalog without modifying SQLite. The browser selects the thumbnail from the original card history, then picks the nearest widescreen variant on the selected patch's branch. It falls back to `card_big/` and then `card/`. The `legacy/` directory is ignored, as on 2493.ru.
+The PNG files define the available artwork. PIUDB selects the nearest widescreen variant on the patch's branch, then the default cover. The `legacy/` directory is ignored.
+
+The browser prefers the matching AVIF for each size. If AVIF is unsupported, missing or fails to load, it uses the PNG from `card/` for thumbnails or `card_big/` for large covers. If no large cover exists, it uses the PNG thumbnail.
 
 Adding or removing cover filenames updates the catalog on the next page load. Replacing an image at the same path uses the normal browser image cache.
+
+### Generate AVIF copies
+
+Install Python 3 and ImageMagick 7 with AVIF encoding support (`magick` on `PATH`). After adding or updating large PNGs, run from the project root:
+
+```sh
+python3 scripts/generate_avif.py
+```
+
+The script mirrors `artwork/card_big/` recursively, including mix subdirectories. Both sizes come directly from the PNG using quality 70, speed 5, 4:4:4 and sRGB:
+
+- `artwork/avif_card_big/` keeps the original dimensions.
+- `artwork/avif_card/` limits the width to 512 pixels, preserving the aspect ratio without cropping or enlarging.
+
+The script skips existing files at least as new as their source. Use `--force` to rebuild everything, `--jobs 2` to limit parallel work, or `--artwork /path/to/artwork` to override `PIUDB_ARTWORK`. Keep the source PNGs alongside the generated files for fallback.
 
 ## Update the catalog
 

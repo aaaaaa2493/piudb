@@ -24,6 +24,14 @@ public class ArtworkService {
         return artwork.thumbnail(filename);
     }
 
+    public Optional<Path> avif(Integer mixId, String filename, boolean large) throws IOException {
+        var mix = mixes.get(mixId);
+        if (mixId != null && mix == null) {
+            return Optional.empty();
+        }
+        return artwork.avif(mix == null ? null : mix.name(), filename, large);
+    }
+
     public Optional<Path> cover(Integer mixId, String filename) throws IOException {
         if (mixId != null && !mixes.containsKey(mixId)) {
             return Optional.empty();
