@@ -65,15 +65,6 @@ html.has-song-tabs { scroll-padding-top: 77px; }
     align-items: center;
 }
 .navbar .container { min-height: 76px; gap: clamp(32px, 5vw, 80px); }
-.brand {
-    gap: 9px;
-    color: white;
-    text-decoration: none;
-    font: 950 27px/1 Inter, sans-serif;
-    letter-spacing: -.065em;
-}
-.brand span { transform: skew(-9deg); }
-.brand b { font-weight: inherit; color: var(--accent); }
 .navbar nav { align-self: stretch; min-width: 0; flex: 1; gap: 18px; }
 .navbar nav a {
     height: 100%;
@@ -562,8 +553,7 @@ dialog::backdrop { background: #05060bcd; backdrop-filter: blur(6px); }
 @media (max-width: 700px) {
     :root { --gutter: 15px; }
     .navbar .container { padding-top: 12px; gap: 12px 6px; }
-    .brand { gap: 4px; font-size: 21px; }
-    .brand img { width: 26px; height: 26px; }
+    .brand svg { width: 96px; height: 26px; }
     .version-picker { min-width: 0; flex: 1; justify-content: flex-end; gap: 6px; }
     .picker.mix { width: min(52%, 154px); }
     .picker.patch { width: 90px; }
