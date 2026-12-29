@@ -4,10 +4,11 @@ class CatalogSearch {
     static collator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
     static rank = {exactTitle: 0, titleStart: 1, title: 2, artist: 3, chart: 4};
 
-    constructor(songs, version, versions) {
+    constructor(catalog, version, songs = catalog.songsAt(version.id)) {
+        this.catalog = catalog;
         this.songs = songs;
         this.version = version;
-        this.order = new Map(versions.map((patch, index) => [patch.id, index]));
+        this.order = new Map(catalog.versions.map((patch, index) => [patch.id, index]));
         this.entries = songs.map(song => {
             const titles = [...new Set([song.title, ...song.titles].map(CatalogSearch.normalize))];
             // Each field can have several equivalent spellings, such as S5 and S05.
@@ -36,7 +37,7 @@ class CatalogSearch {
                 charts: details.charts.map(({chart, active, lastSeen}) => active ? chart : {...chart, other: true, lastSeen}),
             };
         });
-        return new CatalogSearch(songs, version, catalog.versions);
+        return new CatalogSearch(catalog, version, songs);
     }
 
     static chartFields(chart) {
@@ -134,11 +135,12 @@ class CatalogSearch {
         const matches = [];
         const matchesAny = (selected, values) => !selected.size || values.some(value => selected.has(value));
         const needsChart = section === 'charts' || filters.modes.size || filters.levels.size
-            || filters.stepmakers.size || filters.newCharts;
+            || filters.chartDebuts.size || filters.stepmakers.size || filters.newCharts;
         if (filters.minBpm != null && filters.maxBpm != null && filters.minBpm > filters.maxBpm) return matches;
         for (const {song, titles, fields, charts} of this.entries) {
             if (filters.categories.size && !filters.categories.has(song.category)) continue;
             if (filters.cuts.size && !filters.cuts.has(song.cut)) continue;
+            if (filters.songDebuts.size && !filters.songDebuts.has(this.catalog.debutMixName(song))) continue;
             if (!matchesAny(filters.artists, song.artists)) continue;
             if (!matchesAny(filters.visuals, song.visualArtists)) continue;
             if (filters.minBpm != null && (!song.bpmMax || song.bpmMax < filters.minBpm)) continue;
@@ -157,6 +159,7 @@ class CatalogSearch {
                 const chart = entry.chart;
                 if (filters.modes.size && !filters.modes.has(chart.mode)) continue;
                 if (filters.levels.size && !filters.levels.has(Fmt.level(chart.level))) continue;
+                if (filters.chartDebuts.size && !filters.chartDebuts.has(this.catalog.debutMixName(chart))) continue;
                 if (!matchesAny(filters.stepmakers, chart.stepmakers)) continue;
                 if (!songLabel && !matchesAny(filters.labels, chart.labels)) continue;
                 if (filters.newCharts && chart.introduced !== this.version.id) continue;

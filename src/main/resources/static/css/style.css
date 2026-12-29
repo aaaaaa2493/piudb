@@ -280,7 +280,7 @@ kbd {
 .filter-title, .check, .level span, .mode span, .range { display: flex; align-items: center; }
 .filter-title { gap: 10px; margin: 8px 0 18px; }
 .filter-title > .icon { color: var(--accent); width: 20px; height: 20px; }
-#result-type + .check { margin: 14px 0 22px; }
+.filter-scope { grid-template-columns: repeat(2, 1fr); margin: 14px 0 22px; }
 #result-type button {
     display: flex;
     flex: 1;
@@ -299,7 +299,8 @@ kbd {
 .reset { color: var(--accent); margin-left: auto; gap: 5px; font-size: 12px; font-weight: 550; }
 .reset:disabled { color: var(--muted); opacity: .8; }
 .reset .icon { width: 14px; height: 14px; }
-fieldset { min-width: 0; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+fieldset { min-width: 0; }
+fieldset:not(:last-of-type) { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 legend { margin-bottom: 12px; color: var(--heading); font-size: 13px; font-weight: 650; }
 .mode-options, .level-options, .checks { display: grid; }
 .mode-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }

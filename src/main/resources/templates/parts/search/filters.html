@@ -16,10 +16,16 @@
                 <i data-icon="steps"></i>Charts
             </button>
         </div>
-        <label class="check">
-            <input id="all-songs" type="checkbox">
-            All songs
-        </label>
+        <div class="checks filter-scope">
+            <label class="check">
+                <input id="all-songs" type="checkbox">
+                All songs
+            </label>
+            <label class="check" title="New charts in this patch">
+                <input id="new-charts" type="checkbox">
+                New charts
+            </label>
+        </div>
         <fieldset>
             <legend>Play mode</legend>
             <div class="mode-options" id="mode-options"></div>
@@ -48,10 +54,8 @@
         <fieldset th:replace="~{parts/search/picker :: picker('stepmaker', 'Stepmaker', 'stepmakers')}"></fieldset>
         <fieldset th:replace="~{parts/search/picker :: picker('visual', 'Song visuals', 'song visuals')}"></fieldset>
         <fieldset th:replace="~{parts/search/picker :: picker('label', 'Label', 'labels')}"></fieldset>
-        <label class="check">
-            <input id="new-charts" type="checkbox">
-            New charts in this patch
-        </label>
+        <fieldset th:replace="~{parts/search/picker :: picker('songDebut', 'Song debut', 'mixes')}"></fieldset>
+        <fieldset th:replace="~{parts/search/picker :: picker('chartDebut', 'Chart debut', 'mixes')}"></fieldset>
         <div class="mobile filter-footer">
             <button id="show-results" class="primary" type="button">Show results</button>
         </div>

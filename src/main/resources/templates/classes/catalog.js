@@ -35,6 +35,10 @@ class Catalog {
         return this.patch(versionId).visible(this.songs, Song);
     }
 
+    debutMixName(item) {
+        return this.releases.get(item.introduced)?.mix.name;
+    }
+
     static credits(people) {
         return people.map(({name, prefix}, index) => {
             if (prefix) return `${index ? ' ' : ''}${prefix} ${name}`;

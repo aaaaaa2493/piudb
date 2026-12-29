@@ -68,12 +68,12 @@ class SongPresets {
         const {song, titles, identifiers, appearance, activeCharts, isAvailable} = details;
         const alternate = titles.filter(item => item.text !== song.title).map(item =>
             `<span title="${this.languages[item.language]}">${Fmt.escape(item.text)}</span>`).join(' · ');
-        const debut = details.releases.get(song.introduced);
+        const debut = details.catalog.debutMixName(song);
         const facts = this.facts(
             ['Cut', song.cut], ['Category', song.category], ['BPM', Fmt.bpm(song)],
             ['Game ID', identifiers.join(', ')],
         );
-        const mixes = this.facts(['Debut', debut?.mix.name], ['Until', details.until?.name]);
+        const mixes = this.facts(['Debut', debut], ['Until', details.until?.name]);
         const jumps = activeCharts.map(chart => `<button type="button" data-jump="${chart.id}"
             title="${Fmt.escape(chart.stepmaker || 'Chart #' + chart.id)}">${HtmlPresets.rating(chart)}</button>`).join('');
         const note = appearance?.description;

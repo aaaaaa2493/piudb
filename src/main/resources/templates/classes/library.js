@@ -299,8 +299,7 @@ class Library {
                 localStorage.setItem('piudb.patch', this.version.id);
             } catch { /* Private browsing can disable persistence. */ }
         }
-        const songs = this.catalog.songsAt(this.version.id);
-        this.patchSearch = new CatalogSearch(songs, this.version, this.catalog.versions);
+        this.patchSearch = new CatalogSearch(this.catalog, this.version);
         this.allSearch = null;
         this.update(params);
     }
@@ -331,7 +330,7 @@ class Library {
         const search = allVersions ? this.allSearch : this.patchSearch;
         if (this.search !== search) {
             this.search = search;
-            this.filters.setOptions(search.songs, this.catalog.modes, params);
+            this.filters.setOptions(search.songs, this.catalog, params);
         }
         this.filters.showActive();
         const filters = this.filters.read();

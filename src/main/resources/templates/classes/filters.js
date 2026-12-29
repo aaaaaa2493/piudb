@@ -127,6 +127,8 @@ class SearchFilters {
             stepmakers: new Set(values.getAll('stepmaker')),
             visuals: new Set(values.getAll('visual')),
             labels: new Set(values.getAll('label')),
+            songDebuts: new Set(values.getAll('songDebut')),
+            chartDebuts: new Set(values.getAll('chartDebut')),
             newCharts: this.newCharts.checked,
         };
     }
@@ -150,10 +152,10 @@ class SearchFilters {
         byId('filter-count').textContent = controls.length;
     }
 
-    setOptions(songs, modes, previous = new FormData(this.form)) {
+    setOptions(songs, catalog, previous = new FormData(this.form)) {
         const charts = songs.flatMap(song => song.charts);
         const modeCodes = new Set(charts.map(chart => chart.mode));
-        const names = modes.filter(mode => modeCodes.has(mode.code));
+        const names = catalog.modes.filter(mode => modeCodes.has(mode.code));
         if (modeCodes.has('?')) names.push({code: '?', name: 'Unknown'});
         byId('mode-options').innerHTML = names.map(({code, name}) =>
             `<label class="mode" data-mode="${Fmt.escape(code)}" title="${Fmt.escape(name)}">
@@ -171,6 +173,9 @@ class SearchFilters {
         this.setSelect('stepmaker', charts.flatMap(chart => chart.stepmakers));
         this.setSelect('visual', songs.flatMap(song => song.visualArtists));
         this.setSelect('label', [...songs, ...charts].flatMap(item => item.labels));
+        const mixOrder = catalog.mixes.map(mix => mix.name);
+        this.setSelect('songDebut', songs.map(song => catalog.debutMixName(song)), mixOrder);
+        this.setSelect('chartDebut', charts.map(chart => catalog.debutMixName(chart)), mixOrder);
 
         // Keep selections that still exist in the search scope.
         for (const input of this.form.querySelectorAll('input[type=checkbox][name]')) {
@@ -194,9 +199,10 @@ class SearchFilters {
         byId(id).parentElement.hidden = counts.size === 0;
     }
 
-    setSelect(id, values) {
+    setSelect(id, values, order) {
         const select = byId(id);
-        const options = [...new Set(values)].sort(CatalogSearch.collator.compare);
+        const unique = new Set(values);
+        const options = order ? order.filter(value => unique.has(value)) : [...unique].sort(CatalogSearch.collator.compare);
         select.innerHTML = HtmlPresets.options(options, value => value, value => value);
         select.closest('fieldset').hidden = !options.length;
     }
