@@ -1,6 +1,12 @@
 <th:block>
     <script th:insert="~{general/_polyfill.js}"></script>
-    <script th:insert="~{general/_icons.js}"></script>
+    <th:block th:fragment="icons">
+        <script th:insert="~{general/_icons.js}"></script>
+        <script>
+            Icons.init();
+            Theme.init();
+        </script>
+    </th:block>
     <script th:insert="~{general/_util.js}"></script>
     <script th:insert="~{classes/catalog_store.js}"></script>
     <script th:insert="~{classes/catalog.js}"></script>
@@ -39,7 +45,6 @@
         }
     </script>
     <script>
-        Icons.init();
         Library.start();
     </script>
 </th:block>

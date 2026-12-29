@@ -7,10 +7,12 @@
 <header class="navbar error-header">
     <div class="container">
         <a th:replace="~{parts/navbar :: brand}"></a>
+        <button th:replace="~{parts/navbar :: theme}"></button>
     </div>
 </header>
 <main class="container">
     <section th:replace="~{parts/error :: page(${code}, ${missingSong})}"></section>
 </main>
+<th:block th:replace="~{parts/scripts :: icons}"></th:block>
 </body>
 </html>

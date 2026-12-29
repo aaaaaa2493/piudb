@@ -2,14 +2,15 @@
     <div class="container">
         <a th:fragment="brand" href="/" class="brand" aria-label="PIUDB home">
             <svg viewBox="0 0 133 36" width="133" height="36" fill-rule="evenodd" aria-hidden="true">
+                <path class="brand-tile" fill="none" d="M1 7L6 2H33V29L28 34H1Z"/>
                 <image href="/img/logo.svg" y="1" width="34" height="34"/>
-                <g transform="translate(40 7) scale(.84 .92)" fill="white">
+                <g transform="translate(40 7) scale(.84 .92)" fill="var(--strong)">
                     <path d="M0 0H15L20 5V12L15 17H6V24H0Z M6 5V12H13L14 11V6L13 5Z"/>
                     <path d="M23 0H29V24H23Z"/>
                     <path d="M32 0H38V17L40 19H44L46 17V0H52V19L47 24H37L32 19Z"/>
                 </g>
-                <path fill="var(--accent)" d="M94 5H133V25L127 31H88V11Z"/>
-                <g transform="translate(95 9.5) scale(.72 .71)" fill="#14151b">
+                <path class="brand-badge" fill="var(--lime)" d="M94 5H133V25L127 31H88V11Z"/>
+                <g class="brand-db" transform="translate(95 9.5) scale(.72 .71)" fill="#14151b">
                     <path d="M0 0H14L20 6V18L14 24H0Z M6 5V19H11L14 16V8L11 5Z"/>
                     <path d="M23 0H38L42.5 4.5V9.5L40 12L43 15V19.5L38.5 24H23Z M29 5V9.5H35.5L37 8V6.5L35.5 5Z M29 14.5V19H36L37.5 17.5V16L36 14.5Z"/>
                 </g>
@@ -37,5 +38,6 @@
                 <i data-icon="changes"></i>
             </a>
         </div>
+        <button th:fragment="theme" id="theme-toggle" type="button" class="icon-button" aria-label="Switch to light theme"></button>
     </div>
 </header>

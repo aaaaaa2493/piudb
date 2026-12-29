@@ -21,7 +21,7 @@
 #back-library:hover { color: var(--text); }
 .song-toolbar .secondary { height: 35px; padding: 0 12px; font-size: 12px; }
 .song-toolbar .icon { width: 16px; height: 16px; }
-#pin-song[aria-pressed=true] { color: var(--accent); background: #30362e; border-color: #47543d; }
+#pin-song[aria-pressed=true] { color: var(--accent); background: var(--selected); border-color: var(--selected-border); }
 #share-song { width: 35px; padding: 0; }
 #share-song span { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
 #share-song.copied { color: var(--accent); }
@@ -33,6 +33,7 @@
 .open-art { position: relative; display: block; width: 100%; text-align: left; cursor: zoom-in; }
 .open-art .artwork { border-radius: 14px; }
 .open-art img { background: #0a0b0f; }
+[data-theme=light] .open-art img { background: var(--hover); }
 .expand-art, #art-preview .icon-button {
     display: grid;
     place-items: center;
@@ -65,7 +66,7 @@
 }
 #song-title { font-size: clamp(34px, 3.4vw, 50px); margin: 0 0 4px; outline: none; line-height: 1.07; }
 .alternate-titles { color: var(--muted); font-size: 14px; }
-.detail-artist { font-size: 18px; font-weight: 500; color: #dedfe7; margin-top: 9px; }
+.detail-artist { font-size: 18px; font-weight: 500; color: var(--heading); margin-top: 9px; }
 .song-visuals { width: fit-content; margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--muted); cursor: help; }
 .song-facts { --fact-gap: 36px; margin-top: 18px; flex-wrap: wrap; gap: 13px var(--fact-gap); overflow: hidden; }
 .song-facts dl { display: flex; margin: 0; gap: inherit; }
@@ -88,7 +89,7 @@
 .chart-jumps .rating { padding: 5px 8px; }
 .chart-jumps button:hover .rating, .chart-jumps a:hover .rating, .chart-jumps [aria-pressed=true] .rating { box-shadow: inset 0 0 0 1px var(--mode); }
 .song-labels { display: flex; flex-wrap: wrap; margin-top: 15px; gap: 6px; }
-.release-note { color: #c3c6d1; margin-top: 20px; font-size: 13px; gap: 10px; }
+.release-note { color: var(--secondary-text); margin-top: 20px; font-size: 13px; gap: 10px; }
 .release-note .icon { color: var(--accent); }
 
 /* Section navigation */
@@ -100,7 +101,7 @@
     font-weight: 600;
     color: var(--muted);
 }
-#song-tabs button:hover { color: white; }
+#song-tabs button:hover { color: var(--strong); }
 #song-tabs button[aria-pressed=true] { color: var(--accent); }
 #song-tabs button[aria-pressed=true]::after {
     content: "";
@@ -112,7 +113,7 @@
     background: var(--accent);
     border-radius: 3px 3px 0 0;
 }
-#chart-count, .chart-group h3 span { background: #ffffff10; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
+#chart-count, .chart-group h3 span { background: var(--control); border-radius: 6px; padding: 2px 6px; font-size: 11px; }
 #song-content { padding: 20px 0 72px; }
 .tab-caption, .song-empty { color: var(--muted); font-size: 13px; margin: 0; }
 .song-empty { padding: 44px 0; text-align: center; }
@@ -137,8 +138,8 @@
 .chart-modes button[aria-pressed=true] { border-color: var(--mode); background: color-mix(in srgb, var(--mode) 12%, var(--base)); }
 .chart-modes button[data-mode="All"][aria-pressed=true], .mix-releases button[aria-pressed=true] {
     color: #142008;
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--lime);
+    border-color: var(--lime);
 }
 .chart-modes button:hover, .mix-releases button:hover { border-color: #777989; }
 #song-content .picker { height: 36px; }
@@ -156,6 +157,7 @@
 }
 .chart-heading { background: var(--panel); }
 .chart-item { border-top: 1px solid var(--line); background: #16171e; }
+[data-theme=light] .chart-item { background: var(--panel); }
 .detail-chart {
     width: 100%;
     text-align: left;
@@ -166,13 +168,14 @@
 }
 .detail-chart:hover, .detail-chart[aria-expanded=true] { background: var(--control); }
 .detail-chart:focus-visible { outline-offset: -3px; }
-.detail-chart.match { box-shadow: inset 3px 0 var(--accent); background: #212721; }
+.detail-chart.match { box-shadow: inset 3px 0 var(--accent); background: var(--tint); }
 .detail-chart > .icon, .chart-debut, .chart-last-seen, .old-rating { color: var(--muted); }
 .detail-chart[aria-expanded=true] > .icon { transform: rotate(180deg); color: var(--accent); }
 .chart-level { gap: 12px; }
 .old-rating { display: block; font-size: 11px; font-weight: 450; }
 .chart-labels { justify-content: end; gap: 5px; flex-wrap: wrap; }
-.song-label { background: #ffffff0c; color: #c7c9d5; border-radius: 5px; padding: 4px 7px; font-size: 10px; font-weight: 600; }
+.song-label { background: #ffffff0c; color: var(--secondary-text); border-radius: 5px; padding: 4px 7px; font-size: 10px; font-weight: 600; }
+[data-theme=light] .song-label { background: #1525480e; }
 .chart-detail { padding: 12px 22px 8px; background: var(--base); }
 .chart-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
 .chart-detail-head strong { font-size: 13px; font-weight: 600; color: var(--mode); }
@@ -197,7 +200,7 @@
 }
 .mix-releases h3 { margin: 8px 0; font-size: 17px; }
 .mix-releases > div { display: flex; flex-wrap: wrap; gap: 7px; }
-.mix-releases button { color: #d3d5df; }
+.mix-releases button { color: var(--secondary-text); }
 .timeline-entry { padding: 14px 0; font-size: 13px; }
 .timeline-entry:last-child { border-bottom: 0; }
 .timeline-entry > button {
@@ -206,7 +209,7 @@
     gap: 6px;
     text-align: left;
     justify-self: start;
-    color: #dddfe9;
+    color: var(--heading);
     font-weight: 600;
 }
 .timeline-entry > button:hover, .timeline-entry > button[aria-current=true] { color: var(--accent); }
@@ -226,9 +229,12 @@
     gap: 8px;
     align-items: start;
 }
+[data-theme=light] .history-event { --event-color: #265a9f; }
 .history-event[data-operation=INSERT], .history-event[data-operation=REVIVE] { --event-color: var(--accent); }
 .history-event[data-operation=DELETE] { --event-color: #ff8589; }
 .history-event[data-operation=RERATE] { --event-color: #ffcf5a; }
+[data-theme=light] .history-event[data-operation=DELETE] { --event-color: #b01d37; }
+[data-theme=light] .history-event[data-operation=RERATE] { --event-color: #825000; }
 .history-event[data-operation=EXISTS] { --event-color: var(--muted); }
 .history-event[data-type=Appearance] .icon { width: 16px; height: 16px; margin-top: 1px; opacity: 1; color: var(--event-color); }
 .history-event strong { color: var(--event-color); font-weight: 600; }
@@ -254,6 +260,7 @@
     color: #b7bac8;
     text-decoration: none;
 }
+[data-theme=light] .history-event del { color: var(--muted); }
 .history-event del::after {
     content: "";
     position: absolute;
