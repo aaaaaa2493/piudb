@@ -100,6 +100,7 @@ class SearchFilters {
             maxBpm: byId('max-bpm').value ? byId('max-bpm').valueAsNumber : null,
             artist: byId('artist').value,
             stepmaker: byId('stepmaker').value,
+            visual: byId('visual').value,
             label: byId('label').value,
             newCharts: this.newCharts.checked,
         };
@@ -144,6 +145,7 @@ class SearchFilters {
         this.setChecks('cuts', 'cut', songs);
         this.setSelect('artist', 'All artists', songs.flatMap(song => song.artists));
         this.setSelect('stepmaker', 'All stepmakers', charts.flatMap(chart => chart.stepmakers));
+        this.setSelect('visual', 'All song visuals', songs.flatMap(song => song.visualArtists));
         this.setSelect('label', 'All labels', [...songs, ...charts].flatMap(item => item.labels));
 
         // Keep selections that still exist in the search scope.

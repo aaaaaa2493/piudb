@@ -76,6 +76,7 @@ public class PumpOutRepository {
                 SELECT songId, songCardId, path FROM songCard ORDER BY sortOrder, songCardId
                 """, r -> new Card(Path.of(r.getString("path")).getFileName().toString(),
                 cardHistory.forId(r.getInt("songCardId"))));
+        var visuals = visuals(db);
         var identifiers = group(db, """
                 SELECT songId, versionId, gameIdentifier AS name, o.internalTitle AS operation
                 FROM songGameIdentifier JOIN songGameIdentifierVersion USING (songGameIdentifierId)
@@ -94,7 +95,23 @@ public class PumpOutRepository {
             int id = r.getInt("songId");
             return new Song(id, r.getString("internalTitle"), r.getString("cut"), artists.forId(id),
                     history.forId(id), titles.forId(id), bpms.forId(id), categories.forId(id),
-                    cards.forId(id), identifiers.forId(id), labels.forId(id), charts.forId(id));
+                    cards.forId(id), visuals.forId(id), identifiers.forId(id), labels.forId(id), charts.forId(id));
+        });
+    }
+
+    private RowsById<Visual> visuals(Connection db) throws SQLException {
+        // Visual prefixes include the exact spacing and punctuation of the credits.
+        var credits = group(db, """
+                SELECT songVisualId, lineOrder, internalTitle, prefix FROM songVisualArtist
+                JOIN artist USING (artistId) ORDER BY songVisualId, lineOrder, sortOrder
+                """, r -> new VisualCredit(r.getInt("lineOrder"), r.getString("internalTitle"), r.getString("prefix")));
+        var history = group(db, """
+                SELECT songVisualId, versionId, o.internalTitle, v.internalDescription
+                FROM songVisualVersion v JOIN operation o USING (operationId)
+                """, PumpOutRepository::change);
+        return group(db, "SELECT songId, songVisualId FROM songVisual ORDER BY songVisualId", r -> {
+            int id = r.getInt("songVisualId");
+            return new Visual(id, credits.forId(id), history.forId(id));
         });
     }
 

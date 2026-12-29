@@ -12,6 +12,7 @@ class CatalogSearch {
             const titles = [...new Set([song.title, ...song.titles].map(CatalogSearch.normalize))];
             // Each field can have several equivalent spellings, such as S5 and S05.
             const fields = [titles, [CatalogSearch.normalize(song.artist)], [CatalogSearch.normalize(song.identifier)]];
+            if (song.visualArtists.length) fields.push([CatalogSearch.normalize(song.visualArtists.join(' '))]);
             return {
                 song, titles, fields,
                 charts: song.charts.map(chart => ({
@@ -138,6 +139,7 @@ class CatalogSearch {
             if (filters.categories.size && !filters.categories.has(song.category)) continue;
             if (filters.cuts.size && !filters.cuts.has(song.cut)) continue;
             if (filters.artist && !song.artists.includes(filters.artist)) continue;
+            if (filters.visual && !song.visualArtists.includes(filters.visual)) continue;
             if (filters.minBpm != null && (!song.bpmMax || song.bpmMax < filters.minBpm)) continue;
             if (filters.maxBpm != null && (!song.bpmMin || song.bpmMin > filters.maxBpm)) continue;
 

@@ -13,10 +13,10 @@ public record Catalog(List<Mix> mixes, List<Version> versions, List<Mode> modes,
 
     public record Song(int id, String title, String cut, List<Credit> artists,
                        List<Change> history, List<Title> titles, List<Bpm> bpms,
-                       List<Category> categories, List<Card> cards, List<Tag> identifiers,
+                       List<Category> categories, List<Card> cards, List<Visual> visuals, List<Tag> identifiers,
                        List<Tag> labels, List<Chart> charts) {
         public Song withCards(List<Card> cards) {
-            return new Song(id, title, cut, artists, history, titles, bpms, categories, cards, identifiers, labels, charts);
+            return new Song(id, title, cut, artists, history, titles, bpms, categories, cards, visuals, identifiers, labels, charts);
         }
     }
 
@@ -43,6 +43,10 @@ public record Catalog(List<Mix> mixes, List<Version> versions, List<Mode> modes,
     }
 
     public record Avif(boolean thumbnail, boolean large) {}
+
+    public record Visual(int id, List<VisualCredit> credits, List<Change> history) {}
+
+    public record VisualCredit(int lineOrder, String name, String prefix) {}
 
     public record Tag(int versionId, String name, String operation) {}
 

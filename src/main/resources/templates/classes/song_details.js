@@ -118,17 +118,37 @@ class SongDetails {
         return {...rating, previous};
     }
 
-    identifierChanges() {
+    static byVersion(changes) {
         const versions = new Map();
-        for (const row of this.source.identifiers) {
+        for (const row of changes) {
             if (!versions.has(row.versionId)) versions.set(row.versionId, []);
             versions.get(row.versionId).push(row);
         }
-        return [...versions.values()].flatMap(rows => {
+        return [...versions.values()];
+    }
+
+    identifierChanges() {
+        return SongDetails.byVersion(this.source.identifiers).flatMap(rows => {
             if (rows.length !== 2) return rows;
             const previous = rows.find(row => row.operation === 'DELETE');
             const current = rows.find(row => row.operation !== 'DELETE');
             return previous && current ? [{...current, previous}] : rows;
+        });
+    }
+
+    artworkChanges() {
+        const changes = this.source.cards.flatMap(card => card.history.map(row => ({...row, card})));
+        return SongDetails.byVersion(changes).flatMap(rows => {
+            const removed = rows.filter(row => row.operation === 'DELETE');
+            const current = rows.filter(row => row.operation !== 'DELETE');
+            const added = current.filter(row => row.operation === 'INSERT');
+            for (const row of added) {
+                // With multiple changes, only a matching filename identifies the replacement.
+                const index = removed.length === 1 && added.length === 1 ? 0
+                    : removed.findIndex(old => old.card.file === row.card.file);
+                if (index !== -1) row.previous = removed.splice(index, 1)[0];
+            }
+            return removed.concat(current);
         });
     }
 
@@ -169,6 +189,18 @@ class SongDetails {
         return changes;
     }
 
+    visualChange(visual, change) {
+        const {versionId, operation} = change;
+        const lines = Catalog.visualLines(visual.credits);
+        if (!lines.length) {
+            // A removal inherits the background label from the previous patch on this branch.
+            const {parentId} = this.releases.get(versionId).version;
+            const assignment = operation === 'DELETE' ? this.releases.get(parentId)?.patch.latest(visual.history) : change;
+            if (assignment?.description) lines.push(assignment.description);
+        }
+        return {versionId, operation, lines};
+    }
+
     history(chart = null) {
         const groups = new Map();
         const add = (type, rows) => {
@@ -186,9 +218,11 @@ class SongDetails {
             add('BPM', item.bpms);
             add('Category', item.categories);
             add('Game ID', this.identifierChanges());
-            // Within one patch, show the retired cover before its replacement.
-            const artwork = item.cards.flatMap(card => card.history.map(row => ({...row, card})));
-            add('Artwork', artwork.sort((a, b) => Number(b.operation === 'DELETE') - Number(a.operation === 'DELETE')));
+            add('Artwork', this.artworkChanges());
+            // Within one patch, show the retired revision before its replacement.
+            const removedFirst = (a, b) => Number(b.operation === 'DELETE') - Number(a.operation === 'DELETE');
+            const visuals = (item.visuals ?? []).flatMap(visual => visual.history.map(row => this.visualChange(visual, row)));
+            add('Visuals', visuals.sort(removedFirst));
         }
         add('Label', item.labels);
         if (!chart) add('Charts', this.chartChanges());

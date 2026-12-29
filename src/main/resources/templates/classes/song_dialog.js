@@ -40,6 +40,7 @@ class SongDialog {
                 <h2 id="random-title">${Fmt.escape(song.title)}</h2>
                 ${titles.length ? `<div class="muted">${Fmt.escape(titles.join(' / '))}</div>` : ''}
                 <div class="preview-artist">${Fmt.escape(song.artist)}</div>
+                ${SongPresets.visuals(song)}
                 <div class="preview-meta">${HtmlPresets.bpm(song)}${SongPresets.labels(properties)}</div>
                 ${preview}
             </div>`;

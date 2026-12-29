@@ -41,6 +41,14 @@ class Catalog {
             return index ? `, ${name}` : name;
         }).join('');
     }
+
+    static visualLines(credits) {
+        const lines = [];
+        for (const {lineOrder, prefix, name} of credits) {
+            lines[lineOrder] = (lines[lineOrder] ?? '') + prefix + name;
+        }
+        return lines;
+    }
 }
 
 class CatalogPatch {
@@ -133,12 +141,16 @@ class Song {
     constructor(song, patch, introduced) {
         const titles = patch.latestBy(song.titles, 'language');
         const bpm = patch.latest(song.bpms);
+        const visual = song.visuals?.find(item => patch.introduced(item.history) !== null);
+        const credits = visual?.credits ?? [];
 
         this.id = song.id;
         this.title = titles.get('en')?.text ?? song.title;
         this.titles = Array.from(titles.values(), title => title.text);
         this.artist = Catalog.credits(song.artists);
         this.artists = song.artists.map(artist => artist.name);
+        this.visualArtists = [...new Set(credits.map(credit => credit.name))];
+        this.visualLines = Catalog.visualLines(credits);
         this.cut = song.cut;
         this.category = patch.latest(song.categories)?.name ?? '';
         this.bpmMin = bpm?.min ?? null;
