@@ -226,7 +226,7 @@ kbd {
 .filter-title, .check, .level span, .mode span, .range { display: flex; align-items: center; }
 .filter-title { gap: 10px; margin: 8px 0 18px; }
 .filter-title > .icon { color: var(--accent); width: 20px; height: 20px; }
-#filter-form #result-type { margin-bottom: 22px; }
+#result-type + .check { margin: 14px 0 22px; }
 #result-type button {
     display: flex;
     flex: 1;

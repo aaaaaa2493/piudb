@@ -3,14 +3,17 @@
 class SearchFilters {
     form = byId('filter-form');
     query = byId('query');
+    allSongs = byId('all-songs');
+    newCharts = byId('new-charts');
+    manualScope = null;
     pickers = Array.from(this.form.querySelectorAll('.search-picker select'), select => new SearchPicker(select));
     dialog = byId('filter-dialog');
     compact = matchMedia('(max-width: 860px)');
 
     constructor(update) {
         this.update = update;
-        this.query.addEventListener('input', update);
-        this.form.addEventListener('input', update);
+        this.query.addEventListener('input', () => this.apply());
+        this.form.addEventListener('input', event => this.apply(event.target));
         this.form.addEventListener('submit', event => {
             event.preventDefault();
             this.dialog.close();
@@ -18,14 +21,16 @@ class SearchFilters {
         this.form.addEventListener('reset', event => {
             event.preventDefault();
             this.query.value = '';
+            this.manualScope = null;
             for (const input of this.controls()) this.clear(input);
             update();
         });
         byId('active-filters').addEventListener('click', event => {
             const chip = event.target.closest('[data-remove]');
             if (!chip) return;
-            this.clear(this.controls()[chip.dataset.remove]);
-            update();
+            const input = this.controls()[chip.dataset.remove];
+            this.clear(input);
+            this.apply(input);
         });
 
         this.placeResultType();
@@ -72,8 +77,15 @@ class SearchFilters {
             input.type === 'checkbox' ? input.checked : input.value !== '');
     }
 
+    apply(changed) {
+        const searching = !!this.query.value.trim();
+        if (changed === this.allSongs) this.manualScope = this.allSongs.checked;
+        this.allSongs.checked = this.manualScope ?? (searching && !this.newCharts.checked);
+        this.update();
+    }
+
     get searchAllVersions() {
-        return !!this.query.value.trim() && !byId('new-charts').checked;
+        return this.allSongs.checked && !this.newCharts.checked;
     }
 
     read() {
@@ -89,7 +101,7 @@ class SearchFilters {
             artist: byId('artist').value,
             stepmaker: byId('stepmaker').value,
             label: byId('label').value,
-            newCharts: byId('new-charts').checked,
+            newCharts: this.newCharts.checked,
         };
     }
 
@@ -100,13 +112,14 @@ class SearchFilters {
             let label = input.value;
             if (input.id === 'min-bpm') label = `BPM ≥ ${label}`;
             if (input.id === 'max-bpm') label = `BPM ≤ ${label}`;
+            if (input.id === 'all-songs') label = 'All songs';
             if (input.id === 'new-charts') label = 'New charts';
             if (input.name === 'level') label = `Lv. ${label}`;
             if (input.name === 'mode') label = input.closest('label').title;
             if (input.matches('.search-picker select')) label = `${byId(input.id + '-label').textContent}: ${label}`;
             return HtmlPresets.chip(index, label);
         }).join('');
-        this.form.querySelector('.reset').disabled = !controls.length && !this.query.value;
+        this.form.querySelector('.reset').disabled = this.manualScope === null && !controls.length && !this.query.value;
         byId('filter-count').hidden = !controls.length;
         byId('filter-count').textContent = controls.length;
     }
