@@ -31,9 +31,9 @@
         <fieldset>
             <legend>BPM</legend>
             <div class="range">
-                <input type="number" id="min-bpm" min="0" step="any" placeholder="Min" aria-label="Minimum BPM">
+                <input type="number" id="min-bpm" name="minBpm" min="0" step="any" placeholder="Min" aria-label="Minimum BPM">
                 <span>–</span>
-                <input type="number" id="max-bpm" min="0" step="any" placeholder="Max" aria-label="Maximum BPM">
+                <input type="number" id="max-bpm" name="maxBpm" min="0" step="any" placeholder="Max" aria-label="Maximum BPM">
             </div>
         </fieldset>
         <fieldset>
@@ -50,7 +50,7 @@
         <fieldset>
             <legend>Label</legend>
             <label class="picker">
-                <select id="label" aria-label="Label"></select>
+                <select id="label" name="label" aria-label="Label"></select>
                 <i data-icon="chevron"></i>
             </label>
         </fieldset>

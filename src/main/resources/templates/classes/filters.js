@@ -78,10 +78,34 @@ class SearchFilters {
     }
 
     apply(changed) {
-        const searching = !!this.query.value.trim();
         if (changed === this.allSongs) this.manualScope = this.allSongs.checked;
-        this.allSongs.checked = this.manualScope ?? (searching && !this.newCharts.checked);
+        this.syncScope();
         this.update();
+    }
+
+    syncScope() {
+        this.allSongs.checked = this.manualScope ?? (!!this.query.value.trim() && !this.newCharts.checked);
+    }
+
+    restore(params) {
+        this.query.value = params.get('q') ?? '';
+        const all = params.get('all');
+        this.manualScope = all === '1' ? true : all === '0' ? false : null;
+        this.newCharts.checked = params.get('newCharts') === '1';
+        this.syncScope();
+        for (const input of this.form.querySelectorAll('input[type=number]')) {
+            input.value = params.get(input.name) ?? '';
+        }
+    }
+
+    writeParams(params) {
+        if (this.query.value) params.set('q', this.query.value);
+        // An automatic scope must keep following the query when the link is reopened.
+        if (this.manualScope !== null) params.set('all', this.manualScope ? '1' : '0');
+        if (this.newCharts.checked) params.set('newCharts', '1');
+        for (const [name, value] of new FormData(this.form)) {
+            if (value) params.append(name, value);
+        }
     }
 
     get searchAllVersions() {
@@ -125,8 +149,7 @@ class SearchFilters {
         byId('filter-count').textContent = controls.length;
     }
 
-    setOptions(songs, modes) {
-        const previous = new FormData(this.form);
+    setOptions(songs, modes, previous = new FormData(this.form)) {
         const charts = songs.flatMap(song => song.charts);
         const modeCodes = new Set(charts.map(chart => chart.mode));
         const names = modes.filter(mode => modeCodes.has(mode.code));
@@ -149,8 +172,12 @@ class SearchFilters {
         this.setSelect('label', 'All labels', [...songs, ...charts].flatMap(item => item.labels));
 
         // Keep selections that still exist in the search scope.
-        for (const input of this.form.querySelectorAll('input[name]')) {
+        for (const input of this.form.querySelectorAll('input[type=checkbox][name]')) {
             input.checked = previous.getAll(input.name).includes(input.value);
+        }
+        for (const select of this.form.querySelectorAll('select')) {
+            select.value = previous.get(select.name) ?? '';
+            if (select.selectedIndex < 0) select.selectedIndex = 0;
         }
     }
 
@@ -167,11 +194,9 @@ class SearchFilters {
 
     setSelect(id, placeholder, values) {
         const select = byId(id);
-        const previous = select.value;
         const options = [...new Set(values)].sort(CatalogSearch.collator.compare);
         select.innerHTML = `<option value="">${placeholder}</option>`
             + HtmlPresets.options(options, value => value, value => value);
-        if (options.includes(previous)) select.value = previous;
         select.closest('fieldset').hidden = !options.length;
     }
 }

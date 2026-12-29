@@ -1,6 +1,6 @@
 "use strict";
 
-// Songs and patch changes share navigation, link copying and full-size PNG previews.
+// Songs and patch changes share navigation and full-size PNG previews.
 class DetailView {
     root = byId('details');
     toolbar = this.root.querySelector('.song-toolbar');
@@ -39,28 +39,34 @@ class DetailView {
         });
     }
 
-    show(back) {
+    show(back, songId) {
         this.root.hidden = false;
         this.back.href = back ?? '/';
         this.back.querySelector('span').textContent = back?.startsWith('/patches/') ? 'Back to changes'
             : back?.startsWith('/songs/') ? 'Back to song' : 'Back to results';
-        this.resetShare();
+        this.share.hidden = !songId;
+        this.field.hidden = true;
+        this.field.value = songId ? location.origin + Fmt.songUrl(songId) : '';
+        this.setCopied(false);
     }
 
-    resetShare() {
-        this.field.hidden = true;
-        this.share.querySelector('span').textContent = 'Copy link';
+    setCopied(copied) {
+        clearTimeout(this.copyTimer);
+        this.share.classList.toggle('copied', copied);
+        this.share.querySelector('.icon').outerHTML = Icons.svg(copied ? 'check' : 'link');
+        this.share.title = copied ? 'Copied' : 'Copy song link';
+        this.share.querySelector('span').textContent = this.share.title;
+        if (copied) this.copyTimer = setTimeout(() => this.setCopied(false), 1800);
     }
 
     async copyLink() {
-        const label = this.share.querySelector('span');
+        const url = this.field.value;
+        if (!url) return;
         try {
-            await navigator.clipboard.writeText(location.href);
-            label.textContent = 'Copied';
-            clearTimeout(this.copyTimer);
-            this.copyTimer = setTimeout(() => label.textContent = 'Copy link', 1800);
+            await navigator.clipboard.writeText(url);
+            if (this.field.value === url) this.setCopied(true);
         } catch {
-            this.field.value = location.href;
+            if (this.field.value !== url) return;
             this.field.hidden = false;
             this.field.select();
         }

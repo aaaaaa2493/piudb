@@ -22,6 +22,9 @@
 .song-toolbar .secondary { height: 35px; padding: 0 12px; font-size: 12px; }
 .song-toolbar .icon { width: 16px; height: 16px; }
 #pin-song[aria-pressed=true] { color: var(--accent); background: #30362e; border-color: #47543d; }
+#share-song { width: 35px; padding: 0; }
+#share-song span { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+#share-song.copied { color: var(--accent); }
 #share-url { width: min(320px, 100%); background: var(--panel); padding: 8px; border-radius: 6px; }
 
 /* Song summary */
@@ -371,7 +374,4 @@
     .artwork-change.renamed { align-items: flex-start; }
     .artwork-change.renamed .open-art { flex-direction: column; min-width: 0; text-align: center; }
     .artwork-change.renamed .icon { margin-top: 2px; }
-}
-@media (max-width: 350px) {
-    #share-song span { position: absolute; clip-path: inset(50%); }
 }

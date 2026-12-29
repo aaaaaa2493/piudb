@@ -9,7 +9,7 @@ class PatchPresets {
         const metadata = info && debut && charts.length
             ? `<details><summary>Song details ${Icons.svg('chevron')}</summary>${info}</details>` : info;
         return `<section class="patch-entry" data-song="${song.id}">
-                    <a class="patch-song" href="${Fmt.songUrl(song.id, version.id)}">
+                    <a class="patch-song" href="${Fmt.songUrl(song.id)}" data-patch="${version.id}">
                         ${HtmlPresets.artwork(song.artwork)}
                         ${HtmlPresets.songInfo(song, song.cut === 'Arcade' ? '' : `<small>${Fmt.escape(song.cut)}</small>`)}
                     </a>

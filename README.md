@@ -2,7 +2,9 @@
 
 Pump It Up song and chart browser. The browser downloads one catalog with all mixes and patches. Searching, filtering, sorting and switching patches run locally.
 
-Open a song to see its charts, available patches, change history and cover artwork. Select a level to open the chart's appearance, difficulty and label history. **Copy link** preserves the song, patch and selected chart or tab, e.g. `/songs/872?patch=176&chart=6601`. Back or Escape returns to the library with its previous filters and scroll position.
+Open a song to see its charts, available patches, change history and cover artwork. Select a level to open the chart's appearance, difficulty and label history. The link icon copies the song URL, e.g. `/songs/872`. Back or Escape returns to the library with its previous filters and scroll position.
+
+Copy the browser address to share the current page with pinned songs. In the library, the address also preserves the search query, filters, sorting and display mode.
 
 ## Run locally
 

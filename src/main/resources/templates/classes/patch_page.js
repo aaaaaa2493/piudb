@@ -9,15 +9,16 @@ class PatchPage {
     empty = byId('patch-empty');
     scroll = 0;
 
-    constructor(catalog, visit) {
+    constructor(catalog, visit, onChange) {
         this.catalog = catalog;
+        this.onChange = onChange;
         this.query.addEventListener('input', () => this.render());
         this.type.addEventListener('change', () => this.render());
         this.list.addEventListener('click', event => {
             const link = event.target.closest('a');
             if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            visit(link.href);
+            visit(link.href, Number(link.dataset.patch));
         });
     }
 
@@ -36,14 +37,17 @@ class PatchPage {
         this.title.textContent = release ? SongPresets.releaseName(release) : 'Patch not found';
         document.title = `${this.title.textContent} · Patch changes · PIUDB`;
         this.title.focus({preventScroll: true});
-        if (restore && release && this.changes?.release === release) {
+        if (restore && release && this.url === location.pathname + location.search) {
             window.scrollTo(0, this.scroll);
             return;
         }
         window.scrollTo(0, 0);
         this.changes = release ? new PatchChanges(this.catalog, release) : null;
-        this.query.value = '';
+        const params = new URLSearchParams(location.search);
+        this.query.value = params.get('q') ?? '';
         this.type.innerHTML = HtmlPresets.options(this.changes?.filters() ?? [], filter => filter.value, filter => filter.label);
+        this.type.value = params.get('type') ?? '';
+        if (this.type.selectedIndex < 0) this.type.selectedIndex = 0;
         byId('patch-filters').hidden = !this.changes?.items.length;
         this.render();
     }
@@ -55,5 +59,10 @@ class PatchPage {
         this.empty.hidden = !!items.length;
         this.empty.textContent = !this.changes ? 'Choose another patch above.'
             : this.changes.items.length ? 'No changes match these filters.' : 'No changes recorded for this patch.';
+        const url = new URL(location.pathname, location.origin);
+        if (this.query.value) url.searchParams.set('q', this.query.value);
+        if (this.type.value) url.searchParams.set('type', this.type.value);
+        this.url = url.pathname + url.search;
+        this.onChange(url);
     }
 }

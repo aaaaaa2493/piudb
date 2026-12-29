@@ -248,7 +248,7 @@ class SongPresets {
             const title = `Chart #${chart.id} · ${this.releaseName(release)}`;
             if (songId != null) {
                 const rating = chart.mode ? this.ratingChange(chart) : `<span class="song-label">Chart #${chart.id}</span>`;
-                return `<a href="${Fmt.songUrl(songId, release.version.id, chart.id)}"
+                return `<a href="${Fmt.songUrl(songId, chart.id)}" data-patch="${release.version.id}"
                            title="${Fmt.escape(title)}">${rating}</a>`;
             }
             return `<button type="button" data-chart="${chart.id}" data-patch="${release.version.id}"

@@ -7,7 +7,7 @@ class SearchResults {
     view = 'grid';
     matches = [];
 
-    constructor(open) {
+    constructor(open, onViewChange) {
         this.container.addEventListener('click', event => {
             const card = event.target.closest('[data-result]');
             if (!card || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -17,11 +17,9 @@ class SearchResults {
         byId('views').addEventListener('click', event => {
             const button = event.target.closest('[data-view]');
             if (!button || button.dataset.view === this.view) return;
-            this.view = button.dataset.view;
-            for (const view of byId('views').children) {
-                view.setAttribute('aria-pressed', String(view === button));
-            }
+            this.setView(button.dataset.view);
             this.render();
+            onViewChange();
         });
         if (window.IntersectionObserver) {
             this.observer = new IntersectionObserver(entries => {
@@ -39,6 +37,13 @@ class SearchResults {
             };
             window.addEventListener('scroll', this.checkScroll, {passive: true});
             window.addEventListener('resize', this.checkScroll);
+        }
+    }
+
+    setView(view) {
+        this.view = view === 'list' ? 'list' : 'grid';
+        for (const button of byId('views').children) {
+            button.setAttribute('aria-pressed', String(button.dataset.view === this.view));
         }
     }
 

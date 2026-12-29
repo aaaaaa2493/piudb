@@ -4,10 +4,11 @@ class Library {
     mixPicker = new SearchPicker(byId('mix'));
     patchPicker = new SearchPicker(byId('patch'));
     patchLink = byId('patch-changes');
+    searchLink = byId('nav-search');
     detailView = new DetailView();
     sortSelect = byId('sort');
     section = 'songs';
-    results = new SearchResults(item => this.openSong(item));
+    results = new SearchResults(item => this.openSong(item), () => this.updateUrl());
     randomDialog = new SongDialog();
     filters = new SearchFilters(() => this.update());
     libraryTitle = document.title;
@@ -31,19 +32,20 @@ class Library {
 
     constructor(catalog) {
         this.catalog = catalog;
-        this.tabs = new SongTabs(catalog, tab => this.switchTab(tab));
-        this.songPage = new SongPage(catalog, version => this.setPickers(version), (id, title) => {
-            this.detailView.resetShare();
-            this.tabs.update(id, title);
-        });
-        this.patchPage = new PatchPage(catalog, url => this.visitSong(url));
-        this.mixPicker.select.innerHTML = HtmlPresets.options(catalog.mixes, mix => mix.id, mix => mix.name);
         let saved;
         try {
             saved = Number(localStorage.getItem('piudb.patch'));
         } catch { /* Storage is optional. */ }
-        const initial = catalog.versions.find(version => version.id === saved) ?? catalog.versions[0];
-        this.changePatch(initial, false);
+        this.version = catalog.releases.get(saved)?.version ?? catalog.versions[0];
+        this.tabs = new SongTabs(catalog, this.version, tab => this.switchTab(tab), () => this.writeUrl());
+        this.songPage = new SongPage(catalog, version => this.setPickers(version), (id, title, url, versionId) => {
+            this.tabs.update(id, title, url.search, versionId);
+            this.writeUrl(url, versionId);
+        });
+        this.patchPage = new PatchPage(catalog, (url, versionId) => this.visitSong(url, {versionId}),
+            url => this.writeUrl(url));
+        this.mixPicker.select.innerHTML = HtmlPresets.options(catalog.mixes, mix => mix.id, mix => mix.name);
+        if (history.state?.back?.startsWith('/?')) this.searchLink.href = history.state.back;
         this.mixPicker.select.addEventListener('change', event => {
             this.changePatch(catalog.versionsFor(Number(event.target.value))[0]);
         });
@@ -51,19 +53,20 @@ class Library {
             this.changePatch(catalog.versions.find(version => version.id === Number(event.target.value)));
         });
         history.scrollRestoration = 'manual';
-        window.addEventListener('popstate', () => {
+        window.addEventListener('popstate', event => {
             this.randomDialog.close();
+            this.filters.dialog.close();
+            // Pasting a link that only changes the fragment does not reload the document.
+            if (!event.state) this.tabs.loadPins(catalog, this.version);
             this.route(true);
         });
         window.addEventListener('pagehide', () => this.rememberTab());
         this.bindNavigation();
         this.sortSelect.addEventListener('change', () => this.update());
-        const switcher = byId('result-type');
-        for (const button of switcher.children) {
+        for (const button of byId('result-type').children) {
             button.addEventListener('click', () => {
                 if (this.section === button.dataset.section) return;
-                this.section = button.dataset.section;
-                for (const option of switcher.children) option.setAttribute('aria-pressed', String(option === button));
+                this.setSection(button.dataset.section);
                 this.update();
             });
         }
@@ -129,7 +132,7 @@ class Library {
                 this.filters.query.focus();
                 return;
             }
-            history.pushState(null, '', '/');
+            history.pushState(null, '', this.searchLink.href);
             this.route();
         });
     }
@@ -138,10 +141,9 @@ class Library {
         const available = other ? song.charts : song.charts.filter(item => !item.other);
         const matches = charts.length < available.length ? charts.map(item => item.id) : [];
         const tab = this.tabs.items.get(song.id);
-        const params = new URLSearchParams(tab?.query);
-        const reuse = tab && !chart && Number(params.get('patch')) === this.version.id;
-        const url = reuse ? `/songs/${song.id}${tab.query}` : Fmt.songUrl(song.id, this.version.id, chart?.id);
-        this.visitSong(url, {patch: this.version.id, matches});
+        const reuse = !chart && tab?.versionId === this.version.id;
+        const url = reuse ? Fmt.songUrl(song.id) + tab.query : Fmt.songUrl(song.id, chart?.id);
+        this.visitSong(url, {versionId: this.version.id, patch: this.version.id, matches});
     }
 
     switchTab(tab) {
@@ -150,11 +152,11 @@ class Library {
                 this.back();
                 return;
             }
-            history.replaceState(null, '', '/');
+            history.replaceState(null, '', this.searchLink.href);
             this.route();
             return;
         }
-        this.visitSong(`/songs/${tab.id}${tab.query}`, {patch: tab.patch, matches: tab.matches});
+        this.visitSong(Fmt.songUrl(tab.id) + tab.query, {versionId: tab.versionId, patch: tab.patch, matches: tab.matches});
     }
 
     rememberLibrary() {
@@ -182,7 +184,7 @@ class Library {
         if (history.state?.back) {
             history.back();
         } else {
-            history.replaceState(null, '', '/');
+            history.replaceState(null, '', this.searchLink.href);
             this.route();
         }
     }
@@ -195,13 +197,18 @@ class Library {
         if (!patch) this.patchPage.close();
         this.songPage.root.hidden = !song;
         byId('library').hidden = !!(song || patch);
-        if (song || patch) this.detailView.show(history.state?.back);
+        if (song || patch) this.detailView.show(history.state?.back, song?.[1]);
         else this.detailView.root.hidden = true;
         if (song) {
             const id = Number(song[1]);
             const tab = this.tabs.items.get(id);
-            this.songPage.open(id, this.version, tab?.query === location.search ? tab.view : null);
-            if (!this.songPage.details) this.tabs.activate(null);
+            const version = this.catalog.releases.get(history.state?.versionId ?? tab?.versionId)?.version ?? this.version;
+            const sameView = tab?.versionId === version.id && tab.query === location.search;
+            this.songPage.open(id, version, sameView ? tab.view : null);
+            if (!this.songPage.details) {
+                this.tabs.activate(null);
+                this.setPickers(this.version);
+            }
         } else if (patch) {
             const release = this.catalog.releases.get(Number(patch[1]));
             this.tabs.activate(null, this.patchLink);
@@ -210,11 +217,56 @@ class Library {
         } else {
             this.tabs.activate(null);
             document.title = this.libraryTitle;
-            this.setPickers(this.version);
+            // Reuse the loaded batches and scroll position when returning to the same search.
+            if (!this.search || this.searchLink.search !== location.search
+                || (history.state?.versionId && history.state.versionId !== this.version.id)) this.restoreSearch();
+            else this.setPickers(this.version);
             window.scrollTo(0, this.libraryScroll);
             this.returnFocus?.focus({preventScroll: true});
         }
         this.detailView.toolbar.hidden = !!song && !this.songPage.details;
+        this.writeUrl();
+    }
+
+    setSection(section) {
+        this.section = section === 'charts' ? 'charts' : 'songs';
+        for (const button of byId('result-type').children) {
+            button.setAttribute('aria-pressed', String(button.dataset.section === this.section));
+        }
+    }
+
+    restoreSearch() {
+        const params = new URLSearchParams(location.search);
+        this.libraryScroll = 0;
+        this.returnFocus = null;
+        this.setSection(params.get('section'));
+        this.results.setView(params.get('view'));
+        this.filters.restore(params);
+        const versionId = Number(params.get('patch')) || history.state?.versionId;
+        const version = this.catalog.releases.get(versionId)?.version ?? this.version;
+        this.changePatch(version, params);
+    }
+
+    updateUrl() {
+        const params = new URLSearchParams();
+        if (this.section !== 'songs') params.set('section', this.section);
+        if (this.results.view !== 'grid') params.set('view', this.results.view);
+        this.filters.writeParams(params);
+        const defaultSort = this.filters.query.value.trim() ? 'relevance' : 'recent';
+        if (this.sortSelect.value !== defaultSort) params.set('sort', this.sortSelect.value);
+        this.searchLink.search = params.toString();
+        this.writeUrl(new URL(this.searchLink.href), this.version.id);
+    }
+
+    writeUrl(url = new URL(location.href), versionId = history.state?.versionId) {
+        // Keep current pins when navigating back to a page with an older fragment.
+        url.hash = this.tabs.hash;
+        this.searchLink.hash = this.tabs.hash;
+        this.patchLink.hash = this.tabs.hash;
+        this.detailView.back.hash = this.tabs.hash;
+        if (!history.state || url.href !== location.href || history.state.versionId !== versionId) {
+            history.replaceState({...history.state, versionId}, '', url);
+        }
     }
 
     setPickers(version) {
@@ -229,11 +281,10 @@ class Library {
         this.patchLink.hidden = false;
     }
 
-    changePatch(version, remember = true) {
+    changePatch(version, params) {
         if (this.patchPage.active) {
             this.setPickers(version);
             history.replaceState(history.state, '', this.patchLink.href);
-            this.detailView.resetShare();
             this.patchPage.open(this.catalog.releases.get(version.id));
             return;
         }
@@ -243,7 +294,7 @@ class Library {
         }
         this.version = version;
         this.setPickers(version);
-        if (remember) {
+        if (!params) {
             try {
                 localStorage.setItem('piudb.patch', this.version.id);
             } catch { /* Private browsing can disable persistence. */ }
@@ -251,13 +302,19 @@ class Library {
         const songs = this.catalog.songsAt(this.version.id);
         this.patchSearch = new CatalogSearch(songs, this.version, this.catalog.versions);
         this.allSearch = null;
-        this.update();
+        this.update(params);
     }
 
-    sortOrder(query) {
+    sortOrder(query, params) {
         const searching = !!query.trim();
         const relevance = this.sortSelect.querySelector('[value="relevance"]');
-        if (searching && relevance.hidden) {
+        if (params) {
+            this.browseSort = 'recent';
+            relevance.hidden = !searching;
+            const sort = params.get('sort');
+            const valid = [...this.sortSelect.options].some(option => !option.hidden && option.value === sort);
+            this.sortSelect.value = valid ? sort : searching ? 'relevance' : 'recent';
+        } else if (searching && relevance.hidden) {
             this.browseSort = this.sortSelect.value;
             relevance.hidden = false;
             this.sortSelect.value = 'relevance';
@@ -268,17 +325,18 @@ class Library {
         return this.sortSelect.value;
     }
 
-    update() {
+    update(params) {
         const allVersions = this.filters.searchAllVersions;
         if (allVersions && !this.allSearch) this.allSearch = CatalogSearch.allVersions(this.catalog, this.version);
         const search = allVersions ? this.allSearch : this.patchSearch;
         if (this.search !== search) {
             this.search = search;
-            this.filters.setOptions(search.songs, this.catalog.modes);
+            this.filters.setOptions(search.songs, this.catalog.modes, params);
         }
         this.filters.showActive();
         const filters = this.filters.read();
-        const matches = this.search.find(filters, this.section, this.sortOrder(filters.query));
+        const matches = this.search.find(filters, this.section, this.sortOrder(filters.query, params));
         this.results.show(matches, this.section, this.version.id);
+        this.updateUrl();
     }
 }

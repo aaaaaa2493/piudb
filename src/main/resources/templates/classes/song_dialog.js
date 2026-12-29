@@ -20,7 +20,7 @@ class SongDialog {
     open(match, release) {
         const {song, chart, charts, other} = match;
         this.match = match;
-        this.link.href = Fmt.songUrl(song.id, release.version.id, chart?.id);
+        this.link.href = Fmt.songUrl(song.id, chart?.id);
 
         const titles = [...new Set(song.titles)].filter(title => title !== song.title);
         const properties = [song.cut, song.category, ...song.labels, song.identifier].filter(Boolean);

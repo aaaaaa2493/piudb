@@ -192,9 +192,8 @@ class SongPage {
         for (const jump of this.overview.querySelectorAll('[data-jump]')) {
             jump.setAttribute('aria-pressed', String(Number(jump.dataset.jump) === this.chartId));
         }
-        const url = new URL(Fmt.songUrl(this.details.source.id, this.details.current.version.id, this.chartId), location.origin);
+        const url = new URL(Fmt.songUrl(this.details.source.id, this.chartId), location.origin);
         if (this.tab !== 'charts') url.searchParams.set('tab', this.tab);
-        history.replaceState(history.state, '', url);
-        this.onChange(this.details.source.id, this.details.song.title);
+        this.onChange(this.details.source.id, this.details.song.title, url, this.details.current.version.id);
     }
 }

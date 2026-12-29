@@ -1,12 +1,12 @@
 <div id="details" hidden>
     <div class="song-toolbar">
         <a href="/" id="back-library"><i data-icon="back"></i><span>Back to results</span></a>
-        <input id="share-url" aria-label="Link to this page" readonly hidden>
+        <input id="share-url" aria-label="Song link" readonly hidden>
         <button type="button" class="secondary" id="pin-song" aria-pressed="false" hidden>
             <i data-icon="pin"></i><span>Pin tab</span>
         </button>
-        <button type="button" class="secondary" id="share-song">
-            <i data-icon="link"></i><span aria-live="polite">Copy link</span>
+        <button type="button" class="secondary" id="share-song" title="Copy song link" hidden>
+            <i data-icon="link"></i><span aria-live="polite">Copy song link</span>
         </button>
     </div>
     <article th:replace="~{parts/song/page}"></article>

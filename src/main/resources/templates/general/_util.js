@@ -34,8 +34,8 @@ class Fmt {
         return version.name === 'default' ? 'Original' : version.name.replace(/\.0$/, '');
     }
 
-    static songUrl(id, patch, chart) {
-        return `/songs/${id}?patch=${patch}` + (chart ? `&chart=${chart}` : '');
+    static songUrl(id, chart) {
+        return `/songs/${id}` + (chart ? `?chart=${chart}` : '');
     }
 }
 
@@ -124,7 +124,7 @@ class HtmlPresets {
 
     static songCard({song, charts, other}, index, patch) {
         const badge = other ? this.otherMix(song) : this.newSongBadge(song, patch);
-        return `<a class="song-card${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch)}">
+        return `<a class="song-card${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id)}">
                     ${this.cover(song, badge)}
                     ${this.songInfo(song, this.bpm(song))}
                     ${this.ratings(charts)}
@@ -135,7 +135,7 @@ class HtmlPresets {
         const details = chart ? this.chartInfo(chart) : this.ratings(charts);
         const extra = other ? this.otherMix(chart ?? song) : '';
         const badge = other ? '' : this.newSongBadge(song, patch);
-        return `<a class="result-row${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, patch, chart?.id)}">
+        return `<a class="result-row${other ? ' other' : ''}" data-result="${index}" href="${Fmt.songUrl(song.id, chart?.id)}">
                     ${this.cover(song, badge)}${this.songInfo(song, extra)}${details}${this.bpm(song)}
                 </a>`;
     }

@@ -4,7 +4,7 @@
 </fieldset>
 
 <th:block th:fragment="control(id, plural, icon)">
-    <select th:id="${id}" hidden></select>
+    <select th:id="${id}" th:name="${id}" hidden></select>
     <button type="button" class="picker" aria-expanded="false" disabled
             th:attr="aria-labelledby=|${id}-label ${id}-value|, aria-controls=|${id}-menu|">
         <i th:if="${icon != null}" th:attr="data-icon=${icon}"></i>

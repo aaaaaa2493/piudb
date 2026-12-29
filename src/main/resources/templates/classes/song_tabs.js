@@ -2,6 +2,7 @@
 
 class SongTabs {
     static STORAGE = 'piudb.songTabs';
+    static PINS = '#pins=';
     bar = byId('open-songs');
     strip = byId('song-strip');
     left = byId('tabs-left');
@@ -9,9 +10,11 @@ class SongTabs {
     pin = byId('pin-song');
     items = new Map();
     active = null;
+    hash = '';
 
-    constructor(catalog, navigate) {
+    constructor(catalog, version, navigate, onPinsChange) {
         this.navigate = navigate;
+        this.onPinsChange = onPinsChange;
         this.strip.addEventListener('click', event => {
             const element = event.target.closest('[data-song]');
             if (!element) return;
@@ -32,28 +35,88 @@ class SongTabs {
             this.render(item);
             this.refreshPin();
             this.save();
+            this.onPinsChange();
         });
         if (window.ResizeObserver) new ResizeObserver(() => this.layout()).observe(this.bar);
         else window.addEventListener('resize', () => this.layout());
-        this.restore(catalog);
+        this.restore(catalog, version);
     }
 
-    restore(catalog) {
+    restore(catalog, version) {
         try {
             const saved = JSON.parse(sessionStorage.getItem(SongTabs.STORAGE) ?? '[]');
             for (const item of saved) {
                 const source = catalog.song(item.id);
-                if (!source || !item.query?.startsWith('?') || this.items.has(item.id)) continue;
+                if (!source || typeof item.query !== 'string' || this.items.has(item.id)) continue;
+                // Older sessions kept the selected patch in the tab's query string.
+                const url = new URL(Fmt.songUrl(item.id), location.origin);
+                url.search = item.query;
+                const versionId = item.versionId ?? Number(url.searchParams.get('patch'));
+                item.versionId = catalog.releases.has(versionId) ? versionId : version.id;
+                url.searchParams.delete('patch');
+                item.query = url.search;
                 item.pinned = item.pinned ?? false;
                 item.title = item.title ?? source.title;
                 this.items.set(item.id, item);
-                this.render(item);
             }
         } catch { /* Storage is optional. */ }
+        this.hash = this.pinHash();
+        if (this.loadPins(catalog, version)) return;
+        for (const item of this.items.values()) this.render(item);
         this.layout();
     }
 
+    pinHash() {
+        const pins = [];
+        for (const item of this.items.values()) {
+            if (!item.pinned) continue;
+            const params = new URLSearchParams(item.query);
+            const target = params.has('chart') ? `c${params.get('chart')}` : params.get('tab');
+            pins.push(target ? `${item.id}:${target}` : String(item.id));
+        }
+        return pins.length ? SongTabs.PINS + pins.join(',') : '';
+    }
+
+    loadPins(catalog, version) {
+        // A reload can reuse local scroll positions and filters for the same set of pins.
+        if (!location.hash.startsWith(SongTabs.PINS) || location.hash === this.hash) return false;
+        const pins = new Map();
+        const value = location.hash.slice(SongTabs.PINS.length);
+        for (const token of value.split(',')) {
+            // Accept the old song:patch:target format, but only share song and target.
+            const match = token.match(/^(\d+)(?::(\d+))?(?::(c?\d+|history|artwork|versions))?$/);
+            if (!match) continue;
+            const [, songId, patchId, target] = match;
+            const id = Number(songId);
+            const source = catalog.song(id);
+            if (!source || pins.has(id)) continue;
+            const selected = catalog.releases.get(Number(patchId))?.version ?? version;
+            const details = new SongDetails(catalog, source);
+            details.select(selected);
+            const url = new URL(Fmt.songUrl(id), location.origin);
+            if (target) {
+                const chartId = Number(target.replace(/^c/, ''));
+                if (Number.isNaN(chartId)) url.searchParams.set('tab', target);
+                else if (source.charts.some(chart => chart.id === chartId)) url.searchParams.set('chart', chartId);
+            }
+            pins.set(id, {id, title: details.song.title, versionId: selected.id, query: url.search, pinned: true});
+        }
+        if (!pins.size) return false;
+        this.active = null;
+        this.strip.textContent = '';
+        this.items = pins;
+        this.save();
+        for (const item of pins.values()) this.render(item);
+        this.layout();
+        return true;
+    }
+
     save() {
+        const hash = this.pinHash();
+        if (this.hash !== hash) {
+            this.hash = hash;
+            for (const link of this.strip.querySelectorAll('a')) link.hash = hash;
+        }
         try {
             sessionStorage.setItem(SongTabs.STORAGE, JSON.stringify([...this.items.values()]));
         } catch { /* Keep tabs in memory when session storage is disabled. */ }
@@ -66,7 +129,7 @@ class SongTabs {
         this.save();
     }
 
-    update(id, title) {
+    update(id, title, query, versionId) {
         const existing = this.items.get(id);
         if (!existing) {
             for (const tab of this.strip.querySelectorAll('.song-tab:not(.pinned)')) {
@@ -75,7 +138,7 @@ class SongTabs {
             }
         }
         const item = {
-            id, title, query: location.search, pinned: existing?.pinned ?? false,
+            id, title, query, versionId, pinned: existing?.pinned ?? false,
             patch: history.state?.patch, matches: history.state?.matches,
         };
         this.items.set(id, item);
@@ -92,7 +155,7 @@ class SongTabs {
         }
         element.classList.toggle('pinned', pinned);
         const link = element.querySelector('a');
-        link.href = `/songs/${id}${query}`;
+        link.href = Fmt.songUrl(id) + query + this.hash;
         link.title = pinned ? `${title} (pinned)` : title;
         link.querySelector('span').textContent = title;
         element.querySelector('button').setAttribute('aria-label', `Close ${title}`);
@@ -124,9 +187,11 @@ class SongTabs {
         const element = this.strip.querySelector(`[data-song="${id}"]`);
         const neighbor = element.nextElementSibling ?? element.previousElementSibling;
         const focused = element.contains(document.activeElement);
+        const pinned = this.items.get(id).pinned;
         this.items.delete(id);
         element.remove();
         this.save();
+        if (pinned) this.onPinsChange();
         if (id === this.active) {
             this.navigate(neighbor ? this.items.get(Number(neighbor.dataset.song)) : null);
         }
