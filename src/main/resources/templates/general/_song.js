@@ -2,6 +2,11 @@
 
 class SongPresets {
     static languages = {en: 'English', kr: 'Korean', jp: 'Japanese'};
+    static classicCodes = new Map([
+        ['EASY', 'EZ'], ['NORMAL', ''], ['HARD', 'HD'], ['CRAZY', 'CZ'],
+        ['FREESTYLE', 'FS'], ['NIGHTMARE', 'NM'],
+        ['DOUBLE', ''], ['FULL DOUBLE', ''], ['HALF-DOUBLE', 'HDB'],
+    ]);
     static operations = {
         UPDATE: 'Updated', EXISTS: 'Available', REVIVE: 'Revived', CROSS: 'Crossed over',
     };
@@ -139,15 +144,37 @@ class SongPresets {
                 </div>`;
     }
 
-    static chartDetail(details, {record, chart, lastSeen}) {
+    static youtubeRating(details, {record, chart, active, lastSeen}) {
+        // Use the release that supplied the displayed rating, including for Other charts.
+        const release = active ? details.current : lastSeen ?? details.current;
+        if (details.catalog.isBeforeFiesta(release.version)) {
+            const another = chart.labels.includes('ANOTHER');
+            const terms = another ? ['ANOTHER'] : [];
+            for (const label of chart.labels) {
+                if (!this.classicCodes.has(label)) continue;
+                terms.push(label.replace('-', ' '));
+                const code = this.classicCodes.get(label);
+                if (code) terms.push(code);
+                if (another && code) terms.push(`A${code}`);
+            }
+            if (terms.length) return terms.join(' ');
+
+            const note = release.patch.latest(record.history)?.description;
+            const mode = details.modes.get(chart.mode);
+            if (note === 'Available in Division mode.') return 'Division All Wilds';
+            if (note === 'Available in eXtra eXpert mode.') return `eXtra eXpert XX ${mode}`;
+            return mode ?? '';
+        }
+        const mode = chart.mode === 'HDB' && details.branch(release) !== 'infinity' ? 'HD' : chart.mode;
+        return mode === '?' ? '' : `${mode}${chart.level ?? ''}`;
+    }
+
+    static chartDetail(details, row) {
+        const {record} = row;
         const history = details.history(record);
         const {title, cut} = details.song;
         const variant = cut !== 'Arcade' && !title.toLowerCase().includes(cut.toLowerCase()) ? cut : '';
-        // Other charts can belong to a different branch than the selected patch.
-        const mode = chart.mode === 'HDB' && details.branch(lastSeen ?? details.current) !== 'infinity'
-            ? 'HD' : chart.mode;
-        const rating = mode === '?' ? '' : `${mode}${chart.level ?? ''}`;
-        const query = ['Pump It Up', title, variant, rating].filter(Boolean).join(' ');
+        const query = ['Pump It Up', title, variant, this.youtubeRating(details, row)].filter(Boolean).join(' ');
         const params = new URLSearchParams({search_query: query});
         return `<div class="chart-detail-head">
                     <strong>Chart #${record.id}</strong>

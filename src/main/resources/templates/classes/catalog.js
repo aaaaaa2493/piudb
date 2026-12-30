@@ -39,6 +39,13 @@ class Catalog {
         return this.releases.get(item.introduced)?.mix.name;
     }
 
+    isBeforeFiesta(version) {
+        // Only ancestors of Fiesta used the classic difficulties on the main branch.
+        const fiesta = this.mixes.find(mix => mix.name === 'Fiesta');
+        const lastClassic = this.versions.find(item => item.mixId === fiesta?.parentId);
+        return !!lastClassic && this.patch(lastClassic.id).distance.has(version.id);
+    }
+
     static credits(people) {
         return people.map(({name, prefix}, index) => {
             if (prefix) return `${index ? ' ' : ''}${prefix} ${name}`;
