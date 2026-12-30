@@ -6,6 +6,7 @@ class Catalog {
         this.versions = data.versions;
         this.modes = data.modes;
         this.songs = data.songs;
+        this.songById = new Map(this.songs.map(song => [song.id, song]));
         this.mixById = new Map(this.mixes.map(mix => [mix.id, mix]));
         this.modeNames = new Map(this.modes.map(mode => [mode.code, mode.name]));
 
@@ -24,7 +25,7 @@ class Catalog {
     }
 
     song(id) {
-        return this.songs.find(song => song.id === id);
+        return this.songById.get(id);
     }
 
     patch(versionId) {

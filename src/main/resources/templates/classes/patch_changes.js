@@ -31,13 +31,10 @@ class PatchChanges {
             const patch = operation === 'DELETE' && this.parent ? this.parent.patch : release.patch;
             const song = new Song(source, patch, patch.introduced(source.history));
             const rank = order.indexOf(operation);
-            const titles = [song.title, ...song.titles];
-            for (const {type, row} of events) {
-                if (type === 'Title' && row.previous) titles.push(row.previous.text, row.text);
-            }
-            const fields = [CatalogSearch.titleVariants(titles), [CatalogSearch.normalize(song.artist)]];
+            const fields = CatalogSearch.songFields(song, source);
             this.items.push({song, events, chartEvents, operation, fields, rank: rank < 0 ? order.length : rank});
         }
+        this.vocabulary = CatalogSearch.vocabulary(this.items);
         this.items.sort((a, b) => a.rank - b.rank || CatalogSearch.collator.compare(a.song.title, b.song.title));
     }
 
@@ -117,16 +114,18 @@ class PatchChanges {
     }
 
     find(query, type) {
-        const words = CatalogSearch.wordMatchers(CatalogSearch.normalize(query));
+        const search = new SearchQuery(query, this.vocabulary);
         const chartFilter = type?.split(':')[1];
         const items = [];
         for (const item of this.items) {
-            if (!words.every(test => test(item.fields))) continue;
+            const distance = search.matchDistance(item.fields);
+            if (distance === Infinity) continue;
             const all = !type || type === item.operation;
             const events = all || type === 'Song' ? item.events : item.events.filter(event => type === event.type);
             const charts = all || type === 'Charts' || chartFilter ? this.chartGroups(item.chartEvents, chartFilter) : [];
-            if (events.length || charts.length) items.push({...item, events, charts});
+            if (events.length || charts.length) items.push({...item, events, charts, distance});
         }
+        if (search.alternatives.length) items.sort((a, b) => a.distance - b.distance);
         return items;
     }
 }
