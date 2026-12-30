@@ -35,7 +35,7 @@ class PatchChanges {
             for (const {type, row} of events) {
                 if (type === 'Title' && row.previous) titles.push(row.previous.text, row.text);
             }
-            const fields = [titles.map(CatalogSearch.normalize), [CatalogSearch.normalize(song.artist)]];
+            const fields = [CatalogSearch.titleVariants(titles), [CatalogSearch.normalize(song.artist)]];
             this.items.push({song, events, chartEvents, operation, fields, rank: rank < 0 ? order.length : rank});
         }
         this.items.sort((a, b) => a.rank - b.rank || CatalogSearch.collator.compare(a.song.title, b.song.title));

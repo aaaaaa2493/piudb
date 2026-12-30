@@ -10,7 +10,7 @@ class CatalogSearch {
         this.version = version;
         this.order = new Map(catalog.versions.map((patch, index) => [patch.id, index]));
         this.entries = songs.map(song => {
-            const titles = [...new Set([song.title, ...song.titles].map(CatalogSearch.normalize))];
+            const titles = CatalogSearch.titleVariants([song.title, ...song.titles]);
             // Each field can have several equivalent spellings, such as S5 and S05.
             const fields = [titles, [CatalogSearch.normalize(song.artist)], [CatalogSearch.normalize(song.identifier)]];
             if (song.visualArtists.length) fields.push([CatalogSearch.normalize(song.visualArtists.join(' '))]);
@@ -52,6 +52,17 @@ class CatalogSearch {
 
     static normalize(text) {
         return text.toLowerCase().normalize('NFKD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').trim();
+    }
+
+    static titleVariants(titles) {
+        const variants = new Set();
+        for (const title of titles) {
+            const text = this.normalize(title);
+            variants.add(text);
+            // Index spaced digits together without turning names like "Monkey Fingers 2" into an S2 match.
+            variants.add(text.replace(/(\d) (?=\d)/g, '$1'));
+        }
+        return [...variants];
     }
 
     static wordMatchers(query) {
