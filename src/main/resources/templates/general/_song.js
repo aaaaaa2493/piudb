@@ -184,9 +184,15 @@ class SongPresets {
                                 <option value="">All events</option>
                                 <option value="Appearance">Availability</option>
                                 <option>Song</option>
-                                <option>Artwork</option>
-                                <option>Visuals</option>
                                 <option>Charts</option>
+                                <hr>
+                                <option>Artwork</option>
+                                <option>BPM</option>
+                                <option>Category</option>
+                                <option>Game ID</option>
+                                <option>Label</option>
+                                <option>Title</option>
+                                <option>Visuals</option>
                             </select>${Icons.svg('chevron')}
                         </label>
                     </div>
