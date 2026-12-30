@@ -30,14 +30,15 @@
             <legend>Play mode</legend>
             <div class="mode-options" id="mode-options"></div>
         </fieldset>
-        <fieldset>
-            <legend class="level-heading">
-                Level
-                <label class="picker">
-                    <select id="level-mode" aria-label="Edit levels for"></select>
-                    <i data-icon="chevron"></i>
-                </label>
-            </legend>
+        <fieldset aria-labelledby="level-label">
+            <div class="level-heading">
+                <span id="level-label">Level</span>
+                <div class="search-picker">
+                    <span id="level-mode-label" hidden>Edit levels for</span>
+                    <select id="level-mode" hidden></select>
+                    <th:block th:replace="~{parts/search/picker :: menu('level-mode', null, null, false)}"></th:block>
+                </div>
+            </div>
             <div class="level-options" id="level-options"></div>
         </fieldset>
         <fieldset>

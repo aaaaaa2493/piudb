@@ -5,6 +5,7 @@ class SearchPicker {
         this.select = select;
         const root = select.parentElement;
         this.trigger = root.querySelector('button');
+        this.value = this.trigger.querySelector('span');
         this.menu = root.querySelector('.picker-menu');
         this.search = this.menu.querySelector('input');
         this.list = this.menu.querySelector('[role=listbox]');
@@ -12,6 +13,7 @@ class SearchPicker {
         this.empty = this.menu.querySelector('[role=status]');
         this.clear = this.menu.querySelector('.picker-clear');
 
+        if (!select.multiple) select.addEventListener('input', () => this.sync());
         this.trigger.addEventListener('click', event => {
             if (this.menu.hidden) this.open(event.detail === 0 || !matchMedia('(pointer: coarse)').matches);
             else this.close();
@@ -47,8 +49,12 @@ class SearchPicker {
         if (!this.select.multiple) this.close();
         this.trigger.disabled = this.select.disabled;
         const selected = this.select.selectedOptions;
-        this.trigger.querySelector('span').textContent = selected.length > 1
+        const label = selected.length > 1
             ? `${selected.length} selected` : selected[0]?.label ?? this.select.dataset.placeholder ?? '';
+        if (this.value.textContent !== label) {
+            if (this.value.textContent) animateChange(this.value);
+            this.value.textContent = label;
+        }
         if (this.select.multiple) {
             this.clear.disabled = !selected.length;
             this.trigger.title = Array.from(selected, option => option.label).join(', ');
@@ -80,7 +86,7 @@ class SearchPicker {
     filter() {
         const query = CatalogSearch.normalize(this.search?.value ?? '');
         const options = Array.from(this.select.options).filter(option =>
-            !query || (option.value && CatalogSearch.normalize(option.label).includes(query)));
+            !option.hidden && (!query || (option.value && CatalogSearch.normalize(option.label).includes(query))));
         // Keep checked options together on reopen, without moving rows as the user clicks.
         if (this.select.multiple) options.sort((a, b) => Number(b.selected) - Number(a.selected));
         this.list.innerHTML = options.map(option =>

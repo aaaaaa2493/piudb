@@ -2,6 +2,12 @@
 
 const byId = id => document.getElementById(id);
 
+function animateChange(element) {
+    if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    element.animate?.([{opacity: .4, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}],
+        {duration: 180, easing: 'ease-out'});
+}
+
 class Fmt {
     static number = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
 

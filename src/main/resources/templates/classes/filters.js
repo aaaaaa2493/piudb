@@ -87,7 +87,7 @@ class SearchFilters {
         if (changed?.name === 'mode') this.levels.setModes();
         if (changed === this.allSongs) this.manualScope = this.allSongs.checked;
         this.syncScope();
-        this.update();
+        this.update(changed);
     }
 
     syncScope() {
@@ -144,6 +144,7 @@ class SearchFilters {
 
     showActive() {
         for (const picker of this.pickers) picker.sync();
+        const previous = new Set(this.chips?.map(chip => chip.label));
         this.chips = this.controls().map(input => {
             let label = input.value;
             if (input.id === 'min-bpm') label = `BPM ≥ ${label}`;
@@ -155,7 +156,11 @@ class SearchFilters {
             return {label, input};
         });
         this.chips.push(...this.levels.chips());
-        byId('active-filters').innerHTML = this.chips.map(({label}, index) => HtmlPresets.chip(index, label)).join('');
+        const active = byId('active-filters');
+        active.innerHTML = this.chips.map(({label}, index) => HtmlPresets.chip(index, label)).join('');
+        this.chips.forEach(({label}, index) => {
+            if (!previous.has(label)) animateChange(active.children[index]);
+        });
         this.form.querySelector('.reset').disabled = this.manualScope === null && !this.chips.length && !this.query.value;
         byId('filter-count').hidden = !this.chips.length;
         byId('filter-count').textContent = this.chips.length;
@@ -192,6 +197,7 @@ class SearchFilters {
         this.levels.setOptions(charts, params?.getAll('level'));
         for (const picker of this.pickers) {
             picker.close();
+            if (!picker.select.multiple) continue;
             const selected = new Set(previous.getAll(picker.select.name));
             for (const option of picker.select.options) option.selected = selected.has(option.value);
         }

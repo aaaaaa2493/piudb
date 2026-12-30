@@ -322,6 +322,43 @@
 #art-preview img { display: block; max-width: 93vw; max-height: 91vh; max-height: 91dvh; }
 #art-preview [role=status] { padding: 64px 48px; text-align: center; }
 
+@media (prefers-reduced-motion: no-preference) {
+    .song-hero, .patch-heading { animation: enter .2s var(--ease-out); }
+    #song-content > * { animation: enter .16s var(--ease-out); }
+    #patch-page, #art-preview img { animation: fade-in .16s ease-out; }
+    #back-library, #song-tabs button, .timeline-entry > button, .patch-song strong, .patch-entry summary {
+        transition: color .14s;
+    }
+    #back-library .icon, .patch-entry summary .icon, .detail-chart > .icon {
+        transition: color .14s, transform .2s var(--ease-out);
+    }
+    #back-library:hover .icon { transform: translateX(-3px); }
+    #pin-song[aria-pressed=true] .icon, #share-song.copied .icon { animation: icon-in .2s var(--ease-out); }
+    #song-tabs button[aria-pressed=true]::after {
+        transform-origin: left;
+        animation: tab-line .22s var(--ease-out);
+    }
+    .chart-modes button, .mix-releases button, .detail-chart {
+        transition: background-color .14s, border-color .14s, color .14s;
+    }
+    .chart-jumps .rating { transition: box-shadow .14s, transform .14s var(--ease-out); }
+    .chart-jumps :active .rating { transform: scale(.93); }
+    .chart-detail.expand { --enter-y: -5px; animation: enter .16s var(--ease-out); }
+    @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+        .chart-detail.expand {
+            animation: none;
+            interpolate-size: allow-keywords;
+            overflow: clip;
+            transition: height .2s var(--ease-out), padding-block .2s var(--ease-out),
+                opacity .16s ease-out, display .2s allow-discrete;
+        }
+        .chart-detail.expand[hidden] { height: 0; padding-block: 0; opacity: 0; }
+        @starting-style {
+            .chart-detail.expand { height: 0; padding-block: 0; opacity: 0; }
+        }
+    }
+}
+
 .no-flex-gap .song-toolbar button, .no-flex-gap .history-filters label + label { margin-left: 6px; }
 .no-flex-gap .chart-jumps button, .no-flex-gap .chart-modes button,
 .no-flex-gap .mix-releases button, .no-flex-gap .song-label { margin: 2px; }

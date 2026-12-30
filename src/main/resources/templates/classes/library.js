@@ -7,10 +7,11 @@ class Library {
     searchLink = byId('nav-search');
     detailView = new DetailView();
     sortSelect = byId('sort');
+    sortPicker = new SearchPicker(this.sortSelect);
     section = 'songs';
     results = new SearchResults(item => this.openSong(item), () => this.updateUrl());
     randomDialog = new SongDialog();
-    filters = new SearchFilters(() => this.update());
+    filters = new SearchFilters(changed => this.update(null, changed?.name === 'mode'));
     libraryTitle = document.title;
     libraryScroll = 0;
 
@@ -62,7 +63,7 @@ class Library {
         });
         window.addEventListener('pagehide', () => this.rememberTab());
         this.bindNavigation();
-        this.sortSelect.addEventListener('change', () => this.update());
+        this.sortSelect.addEventListener('change', () => this.update(null, true));
         for (const button of byId('result-type').children) {
             button.addEventListener('click', () => {
                 if (this.section === button.dataset.section) return;
@@ -321,10 +322,11 @@ class Library {
             this.sortSelect.value = this.browseSort;
             relevance.hidden = true;
         }
+        this.sortPicker.sync();
         return this.sortSelect.value;
     }
 
-    update(params) {
+    update(params, reveal = false) {
         const allVersions = this.filters.searchAllVersions;
         if (allVersions && !this.allSearch) this.allSearch = CatalogSearch.allVersions(this.catalog, this.version);
         const search = allVersions ? this.allSearch : this.patchSearch;
@@ -335,7 +337,7 @@ class Library {
         this.filters.showActive();
         const filters = this.filters.read();
         const matches = this.search.find(filters, this.section, this.sortOrder(filters.query, params));
-        this.results.show(matches, this.section, this.version.id);
+        this.results.show(matches, this.section, this.version.id, reveal);
         this.updateUrl();
     }
 }

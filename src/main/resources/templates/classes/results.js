@@ -18,7 +18,7 @@ class SearchResults {
             const button = event.target.closest('[data-view]');
             if (!button || button.dataset.view === this.view) return;
             this.setView(button.dataset.view);
-            this.render();
+            this.render(true);
             onViewChange();
         });
         if (window.IntersectionObserver) {
@@ -51,7 +51,8 @@ class SearchResults {
         return this.matches[Math.floor(Math.random() * this.matches.length)];
     }
 
-    show(matches, section, patch) {
+    show(matches, section, patch, reveal) {
+        const changedView = this.section !== section || this.patch !== patch;
         this.matches = matches;
         this.section = section;
         this.patch = patch;
@@ -67,13 +68,15 @@ class SearchResults {
         byId('counts').textContent = isSongs ? `${songCount}  ·  ${chartCount}` : `${chartCount}  ·  ${songCount}`;
         byId('random').disabled = !matches.length;
         byId('show-results').textContent = `Show ${isSongs ? songCount : chartCount}`;
-        this.render();
+        this.render(changedView || reveal);
     }
 
-    render() {
+    render(reveal) {
         this.observer?.disconnect();
         this.displayed = 0;
         this.container.className = this.section === 'songs' ? this.view : 'list charts';
+        // Keep typing and infinite scrolling free of entrance animations.
+        if (reveal) this.container.classList.add('reveal');
         this.container.textContent = '';
         if (this.matches.length) this.appendBatch();
         else this.container.innerHTML = HtmlPresets.emptyResults();

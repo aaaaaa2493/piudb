@@ -23,9 +23,9 @@
                    placeholder="Search songs, artists, stepmakers…">
             <kbd>/</kbd>
         </label>
-        <label class="picker sort">
-            <i data-icon="sort"></i>
-            <select id="sort" aria-label="Sort results" autocomplete="off">
+        <div class="search-picker sort">
+            <span id="sort-label" hidden>Sort results</span>
+            <select id="sort" autocomplete="off" hidden>
                 <option value="relevance" hidden>Relevance</option>
                 <option value="recent" selected>Newest first</option>
                 <option value="oldest">Oldest first</option>
@@ -34,8 +34,8 @@
                 <option value="bpm">Highest BPM</option>
                 <option value="level">Highest level</option>
             </select>
-            <i data-icon="chevron"></i>
-        </label>
+            <th:block th:replace="~{parts/search/picker :: menu('sort', null, 'sort', false)}"></th:block>
+        </div>
         <button type="button" id="open-filters" class="mobile secondary" aria-controls="filters" aria-expanded="false">
             <i data-icon="sliders"></i>Filters<span id="filter-count" hidden></span>
         </button>

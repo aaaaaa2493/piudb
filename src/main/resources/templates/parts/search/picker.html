@@ -6,7 +6,11 @@
 <th:block th:fragment="control(id, plural, icon, multiple)">
     <select th:id="${id}" th:name="${id}" th:multiple="${multiple}" hidden
             th:attr="data-placeholder=${multiple ? 'All ' + plural : null}"></select>
-    <button type="button" class="picker" aria-expanded="false" disabled
+    <th:block th:replace="~{parts/search/picker :: menu(${id}, ${plural}, ${icon}, ${multiple})}"></th:block>
+</th:block>
+
+<th:block th:fragment="menu(id, plural, icon, multiple)">
+    <button type="button" class="picker" aria-expanded="false" aria-haspopup="listbox" disabled
             th:attr="aria-labelledby=|${id}-label ${id}-value|, aria-controls=|${id}-menu|">
         <i th:if="${icon != null}" th:attr="data-icon=${icon}"></i>
         <span th:id="|${id}-value|"></span>

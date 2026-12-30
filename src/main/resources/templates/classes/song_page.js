@@ -73,6 +73,7 @@ class SongPage {
         document.title = `${details.song.title} · ${details.current.mix.name} · PIUDB`;
         this.overview.innerHTML = SongPresets.overview(details);
         byId('chart-count').textContent = details.activeCharts.length;
+        this.tabs.style.removeProperty('--line-from');
         const selected = details.charts.find(row => row.chart.id === chartId);
         window.scrollTo(0, 0);
         this.showTab(tab, selected);
@@ -117,20 +118,33 @@ class SongPage {
         }
     }
 
-    toggleChart(button) {
+    toggleChart(button, fromClick = false) {
         const id = Number(button.closest('[data-chart]').dataset.chart);
         const open = this.content.querySelector('.detail-chart[aria-expanded=true]');
         if (open) {
             open.setAttribute('aria-expanded', 'false');
-            open.nextElementSibling.hidden = true;
+            const panel = open.nextElementSibling;
+            // Switching charts must settle the old row before positioning the new one.
+            panel.classList.toggle('expand', fromClick && open === button);
+            panel.inert = true;
+            panel.hidden = true;
             this.chartId = null;
         }
         if (button !== open) {
+            const bounds = fromClick ? button.getBoundingClientRect() : null;
+            const center = bounds && (bounds.top < 0 || bounds.bottom > window.innerHeight * .8);
+            // Only skip expansion when the page needs the new height to center this row.
+            const needsSpace = center &&
+                document.documentElement.scrollHeight - window.scrollY - bounds.bottom < window.innerHeight / 2;
             const row = this.details.charts.find(item => item.chart.id === id);
             button.setAttribute('aria-expanded', 'true');
-            button.nextElementSibling.innerHTML = SongPresets.chartDetail(this.details, row);
-            button.nextElementSibling.hidden = false;
+            const panel = button.nextElementSibling;
+            panel.classList.toggle('expand', fromClick && !needsSpace);
+            panel.innerHTML = SongPresets.chartDetail(this.details, row);
+            panel.inert = false;
+            panel.hidden = false;
             this.chartId = id;
+            if (center) button.scrollIntoView({block: 'center'});
         }
     }
 
@@ -138,6 +152,13 @@ class SongPage {
         const button = event.target.closest('button');
         if (!button) return;
         const {tab, patch, mode, jump} = button.dataset;
+        if (tab || jump) {
+            const previous = this.tabs.querySelector('[aria-pressed=true]');
+            const next = tab ? button : this.tabs.querySelector('[data-tab=charts]');
+            const offset = previous.offsetLeft - next.offsetLeft;
+            const scale = previous.offsetWidth / next.offsetWidth;
+            this.tabs.style.setProperty('--line-from', `translateX(${offset}px) scaleX(${scale})`);
+        }
         if (tab) {
             this.showTab(tab);
         } else if (jump) {
@@ -149,14 +170,11 @@ class SongPage {
             const chart = button.closest('[data-chart]');
             this.select(this.details.releases.get(Number(patch)).version, 'charts', Number(chart?.dataset.chart));
         } else if (button.classList.contains('detail-chart')) {
-            this.toggleChart(button);
-            if (this.chartId && (button.getBoundingClientRect().top < 0 ||
-                    button.getBoundingClientRect().bottom > window.innerHeight * .8)) {
-                button.scrollIntoView({block: 'center'});
-            }
+            this.toggleChart(button, true);
             this.updateUrl();
-        } else if (mode) {
+        } else if (mode && button.getAttribute('aria-pressed') !== 'true') {
             this.filterMode(button);
+            for (const group of this.content.querySelectorAll('.chart-group:not([hidden])')) animateChange(group);
         }
     }
 
