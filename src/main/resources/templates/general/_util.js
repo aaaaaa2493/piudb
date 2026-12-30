@@ -30,6 +30,10 @@ class Fmt {
         return code === 'HDB' ? 'H' : code;
     }
 
+    static modeName(name) {
+        return name.replace(' Performance', ' Perf.');
+    }
+
     static patch(version) {
         return version.name === 'default' ? 'Original' : version.name.replace(/\.0$/, '');
     }

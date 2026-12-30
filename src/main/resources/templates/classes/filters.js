@@ -1,10 +1,13 @@
 "use strict";
 
 class SearchFilters {
+    static MODE_ORDER = ['S', 'D', 'SP', 'DP', 'HDB', 'C', 'R'];
+
     form = byId('filter-form');
     query = byId('query');
     allSongs = byId('all-songs');
     newCharts = byId('new-charts');
+    levels = new LevelFilter();
     manualScope = null;
     pickers = Array.from(this.form.querySelectorAll('.search-picker select'), select => new SearchPicker(select));
     dialog = byId('filter-dialog');
@@ -23,14 +26,16 @@ class SearchFilters {
             this.query.value = '';
             this.manualScope = null;
             for (const input of this.controls()) this.clear(input);
+            this.levels.setModes([], '');
             update();
         });
         byId('active-filters').addEventListener('click', event => {
             const chip = event.target.closest('[data-remove]');
             if (!chip) return;
-            const input = this.controls()[chip.dataset.remove];
-            this.clear(input);
-            this.apply(input);
+            const filter = this.chips[chip.dataset.remove];
+            if (filter.input) this.clear(filter.input);
+            else this.levels.remove(filter);
+            this.apply(filter.input);
         });
 
         this.placeResultType();
@@ -74,11 +79,12 @@ class SearchFilters {
     }
 
     controls() {
-        return [...this.form.querySelectorAll('input[type=checkbox]:checked, input[type=number], option:checked')]
+        return [...this.form.querySelectorAll('.check input:checked, .mode input:checked, input[type=number], select[multiple] option:checked')]
             .filter(input => input.value !== '');
     }
 
     apply(changed) {
+        if (changed?.name === 'mode') this.levels.setModes();
         if (changed === this.allSongs) this.manualScope = this.allSongs.checked;
         this.syncScope();
         this.update();
@@ -105,8 +111,9 @@ class SearchFilters {
         if (this.manualScope !== null) params.set('all', this.manualScope ? '1' : '0');
         if (this.newCharts.checked) params.set('newCharts', '1');
         for (const [name, value] of new FormData(this.form)) {
-            if (value) params.append(name, value);
+            if (value) params.append(name, name === 'mode' ? Fmt.mode(value) : value);
         }
+        for (const value of this.levels.values()) params.append('level', value);
     }
 
     get searchAllVersions() {
@@ -115,10 +122,12 @@ class SearchFilters {
 
     read() {
         const values = new FormData(this.form);
+        // An explicitly checked mode includes every level until narrowed in the grid.
+        const levelsByMode = values.has('mode') ? this.levels.byMode
+            : new Map([...this.levels.byMode].filter(([, levels]) => levels.size));
         return {
             query: this.query.value,
-            modes: new Set(values.getAll('mode')),
-            levels: new Set(values.getAll('level')),
+            levelsByMode,
             categories: new Set(values.getAll('category')),
             cuts: new Set(values.getAll('cut')),
             minBpm: byId('min-bpm').value ? byId('min-bpm').valueAsNumber : null,
@@ -135,38 +144,35 @@ class SearchFilters {
 
     showActive() {
         for (const picker of this.pickers) picker.sync();
-        const controls = this.controls();
-        byId('active-filters').innerHTML = controls.map((input, index) => {
+        this.chips = this.controls().map(input => {
             let label = input.value;
             if (input.id === 'min-bpm') label = `BPM ≥ ${label}`;
             if (input.id === 'max-bpm') label = `BPM ≤ ${label}`;
             if (input.id === 'all-songs') label = 'All songs';
             if (input.id === 'new-charts') label = 'New charts';
-            if (input.name === 'level') label = `Lv. ${label}`;
             if (input.name === 'mode') label = input.closest('label').title;
             if (input instanceof HTMLOptionElement) label = `${byId(input.parentElement.id + '-label').textContent}: ${label}`;
-            return HtmlPresets.chip(index, label);
-        }).join('');
-        this.form.querySelector('.reset').disabled = this.manualScope === null && !controls.length && !this.query.value;
-        byId('filter-count').hidden = !controls.length;
-        byId('filter-count').textContent = controls.length;
+            return {label, input};
+        });
+        this.chips.push(...this.levels.chips());
+        byId('active-filters').innerHTML = this.chips.map(({label}, index) => HtmlPresets.chip(index, label)).join('');
+        this.form.querySelector('.reset').disabled = this.manualScope === null && !this.chips.length && !this.query.value;
+        byId('filter-count').hidden = !this.chips.length;
+        byId('filter-count').textContent = this.chips.length;
     }
 
-    setOptions(songs, catalog, previous = new FormData(this.form)) {
+    setOptions(songs, catalog, params) {
+        const previous = params ?? new FormData(this.form);
         const charts = songs.flatMap(song => song.charts);
         const modeCodes = new Set(charts.map(chart => chart.mode));
-        const names = catalog.modes.filter(mode => modeCodes.has(mode.code));
+        const names = catalog.modes.filter(mode => modeCodes.has(mode.code))
+            .sort((a, b) => SearchFilters.MODE_ORDER.indexOf(a.code) - SearchFilters.MODE_ORDER.indexOf(b.code));
         if (modeCodes.has('?')) names.push({code: '?', name: 'Unknown'});
         byId('mode-options').innerHTML = names.map(({code, name}) =>
             `<label class="mode" data-mode="${Fmt.escape(code)}" title="${Fmt.escape(name)}">
                 <input type="checkbox" name="mode" value="${Fmt.escape(code)}">
-                <span><b>${Fmt.escape(Fmt.mode(code))}</b>${Fmt.escape(name.replace(' Performance', ' Perf.'))}</span>
+                <span><b>${Fmt.escape(Fmt.mode(code))}</b>${Fmt.escape(Fmt.modeName(name))}</span>
             </label>`).join('');
-        const levels = new Set(charts.map(chart => chart.level));
-        byId('level-options').innerHTML = [...levels]
-            .sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
-            .map(Fmt.level)
-            .map(level => HtmlPresets.checkbox('level', level, `<span>${level}</span>`, 'level')).join('');
         this.setChecks('categories', 'category', songs);
         this.setChecks('cuts', 'cut', songs);
         this.setSelect('artist', songs.flatMap(song => song.artists));
@@ -179,8 +185,11 @@ class SearchFilters {
 
         // Keep selections that still exist in the search scope.
         for (const input of this.form.querySelectorAll('input[type=checkbox][name]')) {
-            input.checked = previous.getAll(input.name).includes(input.value);
+            const selected = previous.getAll(input.name);
+            input.checked = selected.includes(input.value)
+                || (input.name === 'mode' && selected.includes(Fmt.mode(input.value)));
         }
+        this.levels.setOptions(charts, params?.getAll('level'));
         for (const picker of this.pickers) {
             picker.close();
             const selected = new Set(previous.getAll(picker.select.name));

@@ -134,7 +134,7 @@ class CatalogSearch {
         const words = CatalogSearch.wordMatchers(query);
         const matches = [];
         const matchesAny = (selected, values) => !selected.size || values.some(value => selected.has(value));
-        const needsChart = section === 'charts' || filters.modes.size || filters.levels.size
+        const needsChart = section === 'charts' || filters.levelsByMode.size
             || filters.chartDebuts.size || filters.stepmakers.size || filters.newCharts;
         if (filters.minBpm != null && filters.maxBpm != null && filters.minBpm > filters.maxBpm) return matches;
         for (const {song, titles, fields, charts} of this.entries) {
@@ -157,8 +157,10 @@ class CatalogSearch {
             // All chart predicates have to match the same chart, even in the grouped song view.
             for (const entry of charts) {
                 const chart = entry.chart;
-                if (filters.modes.size && !filters.modes.has(chart.mode)) continue;
-                if (filters.levels.size && !filters.levels.has(Fmt.level(chart.level))) continue;
+                if (filters.levelsByMode.size) {
+                    const levels = filters.levelsByMode.get(chart.mode);
+                    if (!levels || (levels.size && !levels.has(Fmt.level(chart.level)))) continue;
+                }
                 if (filters.chartDebuts.size && !filters.chartDebuts.has(this.catalog.debutMixName(chart))) continue;
                 if (!matchesAny(filters.stepmakers, chart.stepmakers)) continue;
                 if (!songLabel && !matchesAny(filters.labels, chart.labels)) continue;
