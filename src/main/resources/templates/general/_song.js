@@ -161,7 +161,7 @@ class SongPresets {
 
             const note = release.patch.latest(record.history)?.description;
             const mode = details.modes.get(chart.mode);
-            if (note === 'Available in Division mode.') return 'Division All Wilds';
+            if (note === 'Available in Division mode.') return 'Division';
             if (note === 'Available in eXtra eXpert mode.') return `eXtra eXpert XX ${mode}`;
             return mode ?? '';
         }

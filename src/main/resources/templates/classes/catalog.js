@@ -63,6 +63,11 @@ class Catalog {
 }
 
 class CatalogPatch {
+    static DIFFICULTY_ORDER = [
+        'PRACTICE', 'EASY', 'NORMAL', 'HARD', 'CRAZY',
+        'DOUBLE', 'FULL DOUBLE', 'FREESTYLE', 'NIGHTMARE',
+    ];
+
     distance = new Map();
 
     constructor(versionId, parents, modeOrder) {
@@ -141,8 +146,13 @@ class CatalogPatch {
 
     sortCharts(charts, getChart = chart => chart) {
         const order = mode => this.modeOrder.get(mode) ?? this.modeOrder.size;
+        const difficulty = chart => {
+            const rank = CatalogPatch.DIFFICULTY_ORDER.findIndex(label => chart.labels?.includes(label));
+            return rank === -1 ? CatalogPatch.DIFFICULTY_ORDER.length : rank;
+        };
         const compare = (a, b) => order(a.mode) - order(b.mode)
             || (a.level ?? Infinity) - (b.level ?? Infinity)
+            || difficulty(a) - difficulty(b)
             || a.id - b.id;
         return charts.sort((a, b) => compare(getChart(a), getChart(b)));
     }
