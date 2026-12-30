@@ -139,11 +139,14 @@ class SongPresets {
                 </div>`;
     }
 
-    static chartDetail(details, {record, chart}) {
+    static chartDetail(details, {record, chart, lastSeen}) {
         const history = details.history(record);
         const {title, cut} = details.song;
         const variant = cut !== 'Arcade' && !title.toLowerCase().includes(cut.toLowerCase()) ? cut : '';
-        const rating = chart.mode === '?' ? '' : `${Fmt.mode(chart.mode)}${chart.level ?? ''}`;
+        // Other charts can belong to a different branch than the selected patch.
+        const mode = chart.mode === 'HDB' && details.branch(lastSeen ?? details.current) !== 'infinity'
+            ? 'HD' : chart.mode;
+        const rating = mode === '?' ? '' : `${mode}${chart.level ?? ''}`;
         const query = ['Pump It Up', title, variant, rating].filter(Boolean).join(' ');
         const params = new URLSearchParams({search_query: query});
         return `<div class="chart-detail-head">
