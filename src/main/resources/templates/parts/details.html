@@ -12,10 +12,18 @@
     <article th:replace="~{parts/song/page}"></article>
     <article th:replace="~{parts/patch}"></article>
     <dialog id="art-preview" aria-label="Cover artwork">
-        <form method="dialog">
-            <button type="submit" class="icon-button" aria-label="Close preview"><i data-icon="close"></i></button>
-        </form>
-        <img alt="" hidden>
-        <div role="status" class="muted"></div>
+        <div class="art-frame">
+            <form method="dialog">
+                <button type="submit" class="icon-button" aria-label="Close preview"><i data-icon="close"></i></button>
+            </form>
+            <img alt="" hidden>
+            <div role="status" class="muted"></div>
+        </div>
+        <button type="button" class="icon-button" data-step="-1" aria-label="Previous artwork" aria-keyshortcuts="ArrowLeft" hidden>
+            <i data-icon="chevron"></i>
+        </button>
+        <button type="button" class="icon-button" data-step="1" aria-label="Next artwork" aria-keyshortcuts="ArrowRight" hidden>
+            <i data-icon="chevron"></i>
+        </button>
     </dialog>
 </div>

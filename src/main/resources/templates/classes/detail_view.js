@@ -10,33 +10,84 @@ class DetailView {
     preview = byId('art-preview');
     previewImage = this.preview.querySelector('img');
     previewStatus = this.preview.querySelector('[role=status]');
+    gallery = [];
 
     constructor() {
         this.share.addEventListener('click', () => this.copyLink());
         this.root.addEventListener('click', event => {
             const button = event.target.closest('.open-art');
-            if (!button || button.disabled) return;
-            const image = button.querySelector('img');
-            if (!image) return;
-            const title = button.closest('.patch-entry')?.querySelector('.track strong') ?? byId('song-title');
-            this.previewImage.hidden = true;
-            this.previewStatus.textContent = 'Loading artwork…';
-            this.previewStatus.hidden = false;
-            this.previewImage.alt = `${title.textContent} artwork`;
-            // The browser's “Save image as” command should receive the original PNG.
-            this.previewImage.src = button.dataset.original ?? image.src;
-            this.preview.showModal();
+            if (button && !button.disabled) this.openArtwork(button);
         });
         this.preview.addEventListener('click', event => {
+            const step = event.target.closest('[data-step]');
+            if (step) this.moveArtwork(Number(step.dataset.step));
             if (event.target === this.preview) this.preview.close();
+        });
+        this.preview.addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || this.gallery.length < 2) return;
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            this.moveArtwork(event.key === 'ArrowLeft' ? -1 : 1);
+        });
+        let start;
+        this.preview.addEventListener('touchstart', event => {
+            start = event.touches.length === 1 && !(window.visualViewport?.scale > 1) ? event.touches[0] : null;
+        }, {passive: true});
+        this.preview.addEventListener('touchcancel', () => start = null);
+        this.preview.addEventListener('touchend', event => {
+            if (!start) return;
+            const end = event.changedTouches[0];
+            const dx = end.clientX - start.clientX;
+            const dy = end.clientY - start.clientY;
+            start = null;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) this.moveArtwork(dx < 0 ? 1 : -1);
+        }, {passive: true});
+        this.preview.addEventListener('close', () => {
+            start = null;
+            if (!this.preview.hasAttribute('open')) this.gallery = [];
         });
         this.previewImage.addEventListener('load', () => {
             this.previewStatus.hidden = true;
             this.previewImage.hidden = false;
         });
         this.previewImage.addEventListener('error', () => {
+            this.previewImage.hidden = true;
             this.previewStatus.textContent = 'Artwork unavailable';
         });
+    }
+
+    openArtwork(button) {
+        // The large song cover is already represented in the Artwork tab.
+        if (button.closest('.detail-cover')) {
+            const src = button.querySelector('img').src;
+            const covers = this.root.querySelectorAll('.artwork-grid .open-art:enabled');
+            button = [...covers].find(cover => cover.querySelector('img').src === src) ?? button;
+        }
+        // Patch notes span all matching songs; song history only compares a single replacement.
+        const group = button.closest('#patch-list') ?? button.closest('.artwork-grid, .artwork-change');
+        this.gallery = group ? [...group.querySelectorAll('.open-art:enabled')] : [button];
+        this.artworkIndex = this.gallery.indexOf(button);
+        for (const control of this.preview.querySelectorAll('[data-step]')) control.hidden = this.gallery.length < 2;
+        this.previewImage.hidden = true;
+        this.showArtwork();
+        this.preview.showModal();
+    }
+
+    moveArtwork(step) {
+        const count = this.gallery.length;
+        if (count < 2) return;
+        this.artworkIndex = (this.artworkIndex + step + count) % count;
+        this.showArtwork();
+    }
+
+    showArtwork() {
+        const button = this.gallery[this.artworkIndex];
+        const title = button.closest('.patch-entry')?.querySelector('.track strong') ?? byId('song-title');
+        this.previewStatus.textContent = 'Loading artwork…';
+        this.previewStatus.hidden = false;
+        this.previewImage.alt = `${title.textContent} artwork`;
+        // The browser's “Save image as” command should receive the original PNG.
+        this.previewImage.src = button.dataset.original ?? button.querySelector('img').src;
     }
 
     show(back, songId) {
