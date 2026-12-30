@@ -457,7 +457,8 @@ legend, #level-label { color: var(--heading); font-size: 13px; font-weight: 650;
     overflow: hidden;
     transition: background .15s, border-color .15s, color .15s, transform .15s;
 }
-.song-card { display: flex; flex-direction: column; min-width: 0; padding-bottom: 14px; }
+.song-card { display: block; position: relative; min-width: 0; padding-bottom: 14px; }
+.song-card[aria-hidden] { position: fixed; pointer-events: none; }
 .song-card:hover, .result-row:hover { background: var(--control); border-color: var(--border-hover); }
 .other .artwork, .other .ratings, .other .chart-info { transition: filter .15s; }
 .other:not(:hover):not(:focus) { background: #15161c; color: #b6bac7; }
@@ -522,6 +523,7 @@ legend, #level-label { color: var(--heading); font-size: 13px; font-weight: 650;
 .ratings { display: flex; flex-wrap: wrap; gap: 4px; }
 .ratings:empty::after { content: "No charts in this patch"; color: var(--muted); font-size: 12px; }
 .song-card .ratings { padding: 0 13px; }
+.song-card .ratings[aria-hidden] { position: absolute; width: 100%; pointer-events: none; }
 [data-mode] { --mode: #d9deef; }
 [data-mode=S] { --mode: #ff777b; }
 [data-mode=D] { --mode: #55e5a0; }

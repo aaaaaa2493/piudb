@@ -15,7 +15,7 @@ class SearchFilters {
 
     constructor(update) {
         this.update = update;
-        this.query.addEventListener('input', () => this.apply());
+        this.query.addEventListener('input', () => this.apply(this.query));
         this.form.addEventListener('input', event => this.apply(event.target));
         this.form.addEventListener('submit', event => {
             event.preventDefault();
