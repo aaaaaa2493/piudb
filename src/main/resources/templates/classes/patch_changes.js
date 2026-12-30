@@ -21,7 +21,7 @@ class PatchChanges {
             const events = [];
             details.songEvents((type, rows) => {
                 for (const row of rows) {
-                    if (row.versionId === release.version.id) events.push(this.songEvent(type, row, rows));
+                    if (row.versionId === release.version.id) events.push({type, row});
                 }
             });
             const chartEvents = this.chartEvents(details);
@@ -39,14 +39,6 @@ class PatchChanges {
             this.items.push({song, events, chartEvents, operation, fields, rank: rank < 0 ? order.length : rank});
         }
         this.items.sort((a, b) => a.rank - b.rank || CatalogSearch.collator.compare(a.song.title, b.song.title));
-    }
-
-    songEvent(type, row, rows) {
-        const parent = this.parent?.patch;
-        let previous;
-        if (type === 'Title') previous = parent?.latestBy(rows, 'language').get(row.language);
-        if (type === 'BPM' || type === 'Category') previous = parent?.latest(rows);
-        return {type, row: previous ? {...row, previous} : row};
     }
 
     chartEvents(details) {
@@ -121,7 +113,7 @@ class PatchChanges {
         const charts = Object.entries(PatchChanges.chartTypes)
             .filter(([operation]) => chartOps.has(operation))
             .map(([operation, label]) => ({value: `Charts:${operation}`, label}));
-        return [general, songs, fields, charts].filter(group => group.length);
+        return [general, songs, charts, fields].filter(group => group.length);
     }
 
     find(query, type) {

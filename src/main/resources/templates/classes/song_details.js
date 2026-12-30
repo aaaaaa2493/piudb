@@ -111,9 +111,21 @@ class SongDetails {
         return null;
     }
 
+    previousValue(row, rows, key) {
+        const {parentId} = this.releases.get(row.versionId).version;
+        const parent = this.releases.get(parentId)?.patch;
+        return key ? parent?.latestBy(rows, key).get(row[key]) : parent?.latest(rows);
+    }
+
+    fieldChanges(rows, key) {
+        return rows.map(row => {
+            const previous = this.previousValue(row, rows, key);
+            return previous ? {...row, previous} : row;
+        });
+    }
+
     ratingChange(rating, ratings) {
-        const {parentId} = this.releases.get(rating.versionId).version;
-        const previous = this.releases.get(parentId)?.patch.latest(ratings);
+        const previous = this.previousValue(rating, ratings);
         if (!previous || (previous.mode === rating.mode && previous.level === rating.level)) return rating;
         return {...rating, previous};
     }
@@ -204,9 +216,9 @@ class SongDetails {
     songEvents(add) {
         const item = this.source;
         add('Appearance', item.history.map(row => this.availability(row)));
-        add('Title', item.titles);
-        add('BPM', item.bpms);
-        add('Category', item.categories);
+        add('Title', this.fieldChanges(item.titles, 'language'));
+        add('BPM', this.fieldChanges(item.bpms));
+        add('Category', this.fieldChanges(item.categories));
         add('Game ID', this.identifierChanges());
         add('Artwork', this.artworkChanges());
         // Within one patch, show the retired revision before its replacement.
