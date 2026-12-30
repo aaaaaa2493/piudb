@@ -310,9 +310,17 @@ class SongPresets {
                 </div>`;
     }
 
-    static historyValue({operation, previous}, text) {
+    static historyField(row, format) {
+        const text = format(row);
+        if (!row.previous) return this.historyValue(row, text);
+        const previous = format(row.previous);
+        if (previous === text) return Fmt.escape(text);
+        return `<span class="value-change"><span class="muted">${Fmt.escape(previous)}</span>
+                    <span>${Icons.svg('arrow')}${Fmt.escape(text)}</span></span>`;
+    }
+
+    static historyValue({operation}, text) {
         const value = Fmt.escape(text);
-        if (previous) return `<span class="muted">${Fmt.escape(previous.name)}</span>${Icons.svg('arrow')}${value}`;
         if (operation === 'DELETE') return `<del>${value}</del>`;
         if (!operation || operation === 'INSERT') return value;
         return `${Fmt.escape(this.operations[operation] ?? operation)} · ${value}`;
@@ -346,11 +354,11 @@ class SongPresets {
             case 'Appearance': return this.availability(row);
             case 'Charts': return this.chartEvent(row);
             case 'Rating': value = this.ratingChange(row); break;
-            case 'Title': value = `${this.languages[row.language]} · ${Fmt.escape(row.text)}`; break;
-            case 'BPM': value = Fmt.bpm({bpmMin: row.min, bpmMax: row.max}); break;
-            case 'Category': value = Fmt.escape(row.name); break;
+            case 'Title': value = this.historyField(row, title => title.text); break;
+            case 'BPM': value = this.historyField(row, bpm => Fmt.bpm({bpmMin: bpm.min, bpmMax: bpm.max})); break;
+            case 'Category':
             case 'Game ID':
-            case 'Label': value = this.historyValue(row, row.name); break;
+            case 'Label': value = this.historyField(row, item => item.name); break;
             case 'Visuals': value = row.lines.map(line => this.historyValue(row, line)).join('<br>'); break;
             case 'Artwork': value = this.artworkEvent(mixes, row); break;
         }

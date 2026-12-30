@@ -252,7 +252,9 @@
 .history-event[data-type=Charts] > span .icon { width: 14px; height: 14px; opacity: 1; }
 .history-event[data-operation=RERATE] .chart-jumps { column-gap: 16px; }
 .history-event[data-operation=RERATE] button { display: flex; align-items: center; gap: 4px; }
-.history-event[data-type=Rating] > div, .history-event[data-type="Game ID"] > div { display: flex; align-items: center; gap: 7px; }
+.history-event[data-type=Rating] > div { display: flex; align-items: center; gap: 7px; }
+.value-change { display: flex; flex-wrap: wrap; gap: 2px 7px; }
+.value-change .icon { vertical-align: middle; margin-right: 7px; }
 .history-event[data-type=Label] > div { font-size: clamp(13px, 4vw, 14px); }
 .history-event del {
     display: inline-block;

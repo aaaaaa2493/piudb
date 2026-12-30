@@ -1,7 +1,10 @@
 "use strict";
 
 class PatchChanges {
-    static songTypes = {INSERT: 'New songs', CROSS: 'Song crossovers', REVIVE: 'Returning songs', DELETE: 'Removed songs'};
+    static songTypes = {
+        INSERT: 'New songs', CROSS: 'Song crossovers', REVIVE: 'Returning songs', DELETE: 'Removed songs',
+        UPDATE: 'Updated songs', EXISTS: 'Existing songs',
+    };
     static chartTypes = {
         INSERT: 'New charts', CROSS: 'Chart crossovers', REVIVE: 'Returning charts', DELETE: 'Removed charts',
         RERATE: 'Rerated charts', UPDATE: 'Updated charts', EXISTS: 'Existing charts', RATING: 'Chart ratings', LABEL: 'Chart labels',
@@ -11,14 +14,14 @@ class PatchChanges {
         this.release = release;
         this.parent = catalog.releases.get(release.version.parentId);
         this.items = [];
-        const order = Object.keys(PatchChanges.songTypes);
+        const order = ['INSERT', 'CROSS', 'REVIVE', 'DELETE'];
         // A removal or a metadata change can belong to a song outside the playable roster.
         for (const source of catalog.songs) {
             const details = new SongDetails(catalog, source);
             const events = [];
             details.songEvents((type, rows) => {
                 for (const row of rows) {
-                    if (row.versionId === release.version.id) events.push({type, row});
+                    if (row.versionId === release.version.id) events.push(this.songEvent(type, row, rows));
                 }
             });
             const chartEvents = this.chartEvents(details);
@@ -28,11 +31,22 @@ class PatchChanges {
             const patch = operation === 'DELETE' && this.parent ? this.parent.patch : release.patch;
             const song = new Song(source, patch, patch.introduced(source.history));
             const rank = order.indexOf(operation);
-            const titles = [song.title, ...song.titles].map(CatalogSearch.normalize);
-            const fields = [titles, [CatalogSearch.normalize(song.artist)]];
+            const titles = [song.title, ...song.titles];
+            for (const {type, row} of events) {
+                if (type === 'Title' && row.previous) titles.push(row.previous.text, row.text);
+            }
+            const fields = [titles.map(CatalogSearch.normalize), [CatalogSearch.normalize(song.artist)]];
             this.items.push({song, events, chartEvents, operation, fields, rank: rank < 0 ? order.length : rank});
         }
         this.items.sort((a, b) => a.rank - b.rank || CatalogSearch.collator.compare(a.song.title, b.song.title));
+    }
+
+    songEvent(type, row, rows) {
+        const parent = this.parent?.patch;
+        let previous;
+        if (type === 'Title') previous = parent?.latestBy(rows, 'language').get(row.language);
+        if (type === 'BPM' || type === 'Category') previous = parent?.latest(rows);
+        return {type, row: previous ? {...row, previous} : row};
     }
 
     chartEvents(details) {
@@ -89,22 +103,25 @@ class PatchChanges {
         return groups.sort((a, b) => order.indexOf(a.operation) - order.indexOf(b.operation));
     }
 
-    filters() {
-        const options = [{value: '', label: 'All changes'}];
-        for (const [value, label] of Object.entries(PatchChanges.songTypes)) {
-            if (this.items.some(item => item.operation === value)) options.push({value, label});
-        }
+    filterGroups() {
         const types = new Set(this.items.flatMap(item => item.events.map(event => event.type)));
-        const operations = new Set(this.items.flatMap(item => item.chartEvents.flatMap(event => event.operations)));
-        if (types.size) options.push({value: 'Song', label: 'Song changes'});
-        for (const type of ['Artwork', 'Visuals']) {
-            if (types.has(type)) options.push({value: type, label: type});
-        }
-        if (operations.size) options.push({value: 'Charts', label: 'Chart changes'});
-        for (const [operation, label] of Object.entries(PatchChanges.chartTypes)) {
-            if (operations.has(operation)) options.push({value: `Charts:${operation}`, label});
-        }
-        return options;
+        const songOps = new Set(this.items.map(item => item.operation));
+        const chartOps = new Set(this.items.flatMap(item => item.chartEvents.flatMap(event => event.operations)));
+        const general = [{value: '', label: 'All changes'}];
+        if (types.has('Appearance')) general.push({value: 'Appearance', label: 'Availability'});
+        if (types.size) general.push({value: 'Song', label: 'Song changes'});
+        if (chartOps.size) general.push({value: 'Charts', label: 'Chart changes'});
+
+        const songs = Object.entries(PatchChanges.songTypes)
+            .filter(([operation]) => songOps.has(operation))
+            .map(([value, label]) => ({value, label}));
+        const fields = [...types].filter(type => type !== 'Appearance')
+            .sort(CatalogSearch.collator.compare)
+            .map(type => ({value: type, label: type}));
+        const charts = Object.entries(PatchChanges.chartTypes)
+            .filter(([operation]) => chartOps.has(operation))
+            .map(([operation, label]) => ({value: `Charts:${operation}`, label}));
+        return [general, songs, fields, charts].filter(group => group.length);
     }
 
     find(query, type) {

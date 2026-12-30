@@ -45,7 +45,8 @@ class PatchPage {
         this.changes = release ? new PatchChanges(this.catalog, release) : null;
         const params = new URLSearchParams(location.search);
         this.query.value = params.get('q') ?? '';
-        this.type.innerHTML = HtmlPresets.options(this.changes?.filters() ?? [], filter => filter.value, filter => filter.label);
+        this.type.innerHTML = (this.changes?.filterGroups() ?? [])
+            .map(group => HtmlPresets.options(group, filter => filter.value, filter => filter.label)).join('<hr>');
         this.type.value = params.get('type') ?? '';
         if (this.type.selectedIndex < 0) this.type.selectedIndex = 0;
         byId('patch-filters').hidden = !this.changes?.items.length;
