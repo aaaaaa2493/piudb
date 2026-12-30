@@ -2,6 +2,11 @@
 
 class SearchFilters {
     static MODE_ORDER = ['S', 'D', 'SP', 'DP', 'HDB', 'C', 'R'];
+    static EXCLUDED_CONTROLS = '.check-row input[data-excluded], option[data-excluded]';
+
+    static excludeName(name) {
+        return 'exclude' + name[0].toUpperCase() + name.slice(1);
+    }
 
     form = byId('filter-form');
     query = byId('query');
@@ -16,7 +21,18 @@ class SearchFilters {
     constructor(update) {
         this.update = update;
         this.query.addEventListener('input', () => this.apply(this.query));
-        this.form.addEventListener('input', event => this.apply(event.target));
+        this.form.addEventListener('input', event => {
+            const input = event.target;
+            if (input.matches('.check-row input')) this.setExcluded(input, false);
+            this.apply(input);
+        });
+        this.form.addEventListener('click', event => {
+            const button = event.target.closest('.check-row .exclude');
+            if (!button) return;
+            const input = button.parentElement.querySelector('input');
+            this.setExcluded(input, !input.hasAttribute('data-excluded'));
+            this.apply(input);
+        });
         this.form.addEventListener('submit', event => {
             event.preventDefault();
             this.dialog.close();
@@ -63,6 +79,14 @@ class SearchFilters {
         else this.compact.addListener(changeLayout);
     }
 
+    setExcluded(input, excluded) {
+        if (excluded) input.checked = false;
+        input.toggleAttribute('data-excluded', excluded);
+        input.closest('.check-row').querySelector('.exclude').setAttribute('aria-pressed', String(excluded));
+        if (excluded) input.setAttribute('aria-label', `${input.value}, excluded`);
+        else input.removeAttribute('aria-label');
+    }
+
     placeResultType() {
         const switcher = byId('result-type');
         if (this.compact.matches && !this.dialog.contains(this.form)) {
@@ -73,14 +97,26 @@ class SearchFilters {
     }
 
     clear(input) {
-        if (input.type === 'checkbox') input.checked = false;
-        else if (input instanceof HTMLOptionElement) input.selected = false;
-        else input.value = '';
+        if (input.type === 'checkbox') {
+            input.checked = false;
+            if (input.hasAttribute('data-excluded')) this.setExcluded(input, false);
+        } else if (input instanceof HTMLOptionElement) {
+            input.selected = false;
+            input.removeAttribute('data-excluded');
+        } else input.value = '';
     }
 
     controls() {
-        return [...this.form.querySelectorAll('.check input:checked, .mode input:checked, input[type=number], select[multiple] option:checked')]
-            .filter(input => input.value !== '');
+        const selected = '.check input:checked, .mode input:checked, input[type=number], select[multiple] option:checked';
+        return [...this.form.querySelectorAll(`${selected}, ${SearchFilters.EXCLUDED_CONTROLS}`)].filter(input => input.value !== '');
+    }
+
+    values() {
+        const values = new FormData(this.form);
+        for (const input of this.form.querySelectorAll(SearchFilters.EXCLUDED_CONTROLS)) {
+            values.append(SearchFilters.excludeName(input.name ?? input.parentElement.name), input.value);
+        }
+        return values;
     }
 
     apply(changed) {
@@ -110,7 +146,7 @@ class SearchFilters {
         // An automatic scope must keep following the query when the link is reopened.
         if (this.manualScope !== null) params.set('all', this.manualScope ? '1' : '0');
         if (this.newCharts.checked) params.set('newCharts', '1');
-        for (const [name, value] of new FormData(this.form)) {
+        for (const [name, value] of this.values()) {
             if (value) params.append(name, name === 'mode' ? Fmt.mode(value) : value);
         }
         for (const value of this.levels.values()) params.append('level', value);
@@ -120,31 +156,39 @@ class SearchFilters {
         return this.allSongs.checked && !this.newCharts.checked;
     }
 
+    selections(values, excluded) {
+        const selected = name => new Set(values.getAll(excluded ? SearchFilters.excludeName(name) : name));
+        return {
+            categories: selected('category'),
+            cuts: selected('cut'),
+            artists: selected('artist'),
+            stepmakers: selected('stepmaker'),
+            visuals: selected('visual'),
+            labels: selected('label'),
+            songDebuts: selected('songDebut'),
+            chartDebuts: selected('chartDebut'),
+        };
+    }
+
     read() {
-        const values = new FormData(this.form);
+        const values = this.values();
         // An explicitly checked mode includes every level until narrowed in the grid.
         const levelsByMode = values.has('mode') ? this.levels.byMode
             : new Map([...this.levels.byMode].filter(([, levels]) => levels.size));
         return {
             query: this.query.value,
             levelsByMode,
-            categories: new Set(values.getAll('category')),
-            cuts: new Set(values.getAll('cut')),
+            ...this.selections(values, false),
+            excluded: this.selections(values, true),
             minBpm: byId('min-bpm').value ? byId('min-bpm').valueAsNumber : null,
             maxBpm: byId('max-bpm').value ? byId('max-bpm').valueAsNumber : null,
-            artists: new Set(values.getAll('artist')),
-            stepmakers: new Set(values.getAll('stepmaker')),
-            visuals: new Set(values.getAll('visual')),
-            labels: new Set(values.getAll('label')),
-            songDebuts: new Set(values.getAll('songDebut')),
-            chartDebuts: new Set(values.getAll('chartDebut')),
             newCharts: this.newCharts.checked,
         };
     }
 
     showActive() {
         for (const picker of this.pickers) picker.sync();
-        const previous = new Set(this.chips?.map(chip => chip.label));
+        const previous = new Map(this.chips?.map(chip => [chip.label, chip.excluded]));
         this.chips = this.controls().map(input => {
             let label = input.value;
             if (input.id === 'min-bpm') label = `BPM ≥ ${label}`;
@@ -153,13 +197,13 @@ class SearchFilters {
             if (input.id === 'new-charts') label = 'New charts';
             if (input.name === 'mode') label = input.closest('label').title;
             if (input instanceof HTMLOptionElement) label = `${byId(input.parentElement.id + '-label').textContent}: ${label}`;
-            return {label, input};
+            return {label, input, excluded: input.hasAttribute('data-excluded')};
         });
         this.chips.push(...this.levels.chips());
         const active = byId('active-filters');
-        active.innerHTML = this.chips.map(({label}, index) => HtmlPresets.chip(index, label)).join('');
-        this.chips.forEach(({label}, index) => {
-            if (!previous.has(label)) animateChange(active.children[index]);
+        active.innerHTML = this.chips.map(({label, excluded}, index) => HtmlPresets.chip(index, label, excluded)).join('');
+        this.chips.forEach(({label, excluded}, index) => {
+            if (!previous.has(label) || previous.get(label) !== excluded) animateChange(active.children[index]);
         });
         this.form.querySelector('.reset').disabled = this.manualScope === null && !this.chips.length && !this.query.value;
         byId('filter-count').hidden = !this.chips.length;
@@ -167,7 +211,7 @@ class SearchFilters {
     }
 
     setOptions(songs, catalog, params) {
-        const previous = params ?? new FormData(this.form);
+        const previous = params ?? this.values();
         const charts = songs.flatMap(song => song.charts);
         const modeCodes = new Set(charts.map(chart => chart.mode));
         const names = catalog.modes.filter(mode => modeCodes.has(mode.code))
@@ -189,17 +233,24 @@ class SearchFilters {
         this.setSelect('chartDebut', charts.map(chart => catalog.debutMixName(chart)), mixOrder);
 
         // Keep selections that still exist in the search scope.
-        for (const input of this.form.querySelectorAll('input[type=checkbox][name]')) {
-            const selected = previous.getAll(input.name);
-            input.checked = selected.includes(input.value)
-                || (input.name === 'mode' && selected.includes(Fmt.mode(input.value)));
+        const modes = new Set(previous.getAll('mode'));
+        for (const input of byId('mode-options').querySelectorAll('input')) {
+            input.checked = modes.has(input.value) || modes.has(Fmt.mode(input.value));
+        }
+        for (const input of this.form.querySelectorAll('.check-row input')) {
+            input.checked = previous.getAll(input.name).includes(input.value);
+            this.setExcluded(input, previous.getAll(SearchFilters.excludeName(input.name)).includes(input.value));
         }
         this.levels.setOptions(charts, params?.getAll('level'));
         for (const picker of this.pickers) {
             picker.close();
             if (!picker.select.multiple) continue;
             const selected = new Set(previous.getAll(picker.select.name));
-            for (const option of picker.select.options) option.selected = selected.has(option.value);
+            const excluded = new Set(previous.getAll(SearchFilters.excludeName(picker.select.name)));
+            for (const option of picker.select.options) {
+                option.toggleAttribute('data-excluded', excluded.has(option.value));
+                option.selected = selected.has(option.value) && !excluded.has(option.value);
+            }
         }
     }
 
@@ -209,7 +260,7 @@ class SearchFilters {
             if (song[name]) counts.set(song[name], (counts.get(song[name]) ?? 0) + 1);
         }
         byId(id).innerHTML = [...counts].sort((a, b) => b[1] - a[1]).map(([value, count]) =>
-            HtmlPresets.checkbox(name, value, `${Fmt.escape(value)}<small>${count}</small>`)
+            HtmlPresets.checkbox(name, value, count)
         ).join('');
         byId(id).parentElement.hidden = counts.size === 0;
     }

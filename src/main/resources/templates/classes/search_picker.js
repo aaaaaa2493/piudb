@@ -26,11 +26,12 @@ class SearchPicker {
         this.list.addEventListener('mousedown', event => event.preventDefault());
         this.list.addEventListener('click', event => {
             const option = event.target.closest('[role=option]');
-            if (option) this.choose(option);
+            if (option) this.choose(option, !!event.target.closest('.exclude'));
         });
         if (select.multiple) {
             this.clear.addEventListener('click', () => {
                 select.selectedIndex = -1;
+                for (const option of select.querySelectorAll('[data-excluded]')) option.removeAttribute('data-excluded');
                 this.search.value = '';
                 this.filter();
                 this.notify();
@@ -49,15 +50,22 @@ class SearchPicker {
         if (!this.select.multiple) this.close();
         this.trigger.disabled = this.select.disabled;
         const selected = this.select.selectedOptions;
-        const label = selected.length > 1
+        let label = selected.length > 1
             ? `${selected.length} selected` : selected[0]?.label ?? this.select.dataset.placeholder ?? '';
+        if (this.select.multiple) {
+            const excluded = this.select.querySelectorAll('[data-excluded]');
+            if (excluded.length) {
+                if (selected.length) label = `${selected.length} included · ${excluded.length} excluded`;
+                else label = excluded.length > 1 ? `${excluded.length} excluded` : `− ${excluded[0].label}`;
+            }
+            this.value.classList.toggle('excluded', !!excluded.length && !selected.length);
+            this.clear.disabled = !selected.length && !excluded.length;
+            this.trigger.title = [...Array.from(selected, option => option.label),
+                ...Array.from(excluded, option => `− ${option.label}`)].join(', ');
+        }
         if (this.value.textContent !== label) {
             if (this.value.textContent) animateChange(this.value);
             this.value.textContent = label;
-        }
-        if (this.select.multiple) {
-            this.clear.disabled = !selected.length;
-            this.trigger.title = Array.from(selected, option => option.label).join(', ');
         }
     }
 
@@ -88,14 +96,24 @@ class SearchPicker {
         const options = Array.from(this.select.options).filter(option =>
             !option.hidden && (!query || (option.value && CatalogSearch.normalize(option.label).includes(query))));
         // Keep checked options together on reopen, without moving rows as the user clicks.
-        if (this.select.multiple) options.sort((a, b) => Number(b.selected) - Number(a.selected));
-        this.list.innerHTML = options.map(option =>
-            `<div role="option" id="${this.select.id}-option-${option.index}" data-index="${option.index}"
-                  aria-selected="${option.selected}">${this.select.multiple ? '<span class="picker-check"></span>' : ''}
-                ${Fmt.escape(option.label)}${!this.select.multiple && option.selected ? Icons.svg('check') : ''}</div>`
-        ).join('');
+        if (this.select.multiple) {
+            const active = option => option.selected || option.hasAttribute('data-excluded');
+            options.sort((a, b) => Number(active(b)) - Number(active(a)));
+        }
+        this.list.innerHTML = options.map(option => this.optionHtml(option)).join('');
         if (this.empty) this.empty.hidden = options.length > 0;
-        this.highlight(this.list.querySelector('[aria-selected=true]') ?? this.list.firstElementChild);
+        this.highlight(this.list.querySelector('[aria-selected=true], .excluded') ?? this.list.firstElementChild);
+    }
+
+    optionHtml(option) {
+        const label = Fmt.escape(option.label);
+        const excluded = option.hasAttribute('data-excluded');
+        const content = this.select.multiple
+            ? `<span class="picker-check"></span>${label}
+               <span class="exclude" aria-hidden="true" title="Exclude ${label} (Shift+Enter)">${Icons.svg('removed')}</span>`
+            : label + (option.selected ? Icons.svg('check') : '');
+        return `<div role="option" id="${this.select.id}-option-${option.index}" data-index="${option.index}"
+                     aria-selected="${option.selected}"${excluded ? ' class="excluded" aria-description="Excluded"' : ''}>${content}</div>`;
     }
 
     highlight(option) {
@@ -110,11 +128,16 @@ class SearchPicker {
         option.scrollIntoView({block: 'nearest'});
     }
 
-    choose(option) {
+    choose(option, exclude = false) {
         const index = Number(option.dataset.index);
         if (this.select.multiple) {
             const item = this.select.options[index];
-            item.selected = !item.selected;
+            const excluded = exclude && !item.hasAttribute('data-excluded');
+            item.selected = !exclude && !item.selected;
+            item.toggleAttribute('data-excluded', excluded);
+            option.classList.toggle('excluded', excluded);
+            if (excluded) option.setAttribute('aria-description', 'Excluded');
+            else option.removeAttribute('aria-description');
             option.setAttribute('aria-selected', String(item.selected));
             this.highlight(option);
         } else {
@@ -146,7 +169,7 @@ class SearchPicker {
             this.highlight(event.key === 'Home' ? this.list.firstElementChild : this.list.lastElementChild);
         } else if (event.target === this.focusTarget && (event.key === 'Enter' || (!this.search && event.key === ' '))) {
             event.preventDefault();
-            if (this.active) this.choose(this.active);
+            if (this.active) this.choose(this.active, event.shiftKey);
         }
     }
 }

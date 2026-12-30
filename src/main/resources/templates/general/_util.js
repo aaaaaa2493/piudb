@@ -56,16 +56,23 @@ class HtmlPresets {
         ).join('');
     }
 
-    static checkbox(name, value, content, style = 'check') {
-        return `<label class="${style}">
-                    <input type="checkbox" name="${name}" value="${Fmt.escape(value)}">
-                    ${content}
-                </label>`;
+    static checkbox(name, value, count) {
+        const label = Fmt.escape(value);
+        return `<div class="check-row">
+                    <label class="check">
+                        <input type="checkbox" name="${name}" value="${label}">
+                        <span>${label}</span><small>${count}</small>
+                    </label>
+                    <button type="button" class="exclude" aria-label="Exclude ${label}" title="Exclude ${label}"
+                            aria-pressed="false">${Icons.svg('removed')}</button>
+                </div>`;
     }
 
-    static chip(index, label) {
-        return `<button type="button" class="chip" data-remove="${index}" aria-label="Remove ${Fmt.escape(label)}">
-                    ${Fmt.escape(label)}${Icons.svg('close')}
+    static chip(index, label, excluded) {
+        const text = Fmt.escape(label);
+        return `<button type="button" class="chip${excluded ? ' excluded' : ''}" data-remove="${index}"
+                        aria-label="Remove ${excluded ? 'exclusion: ' : ''}${text}">
+                    ${excluded ? '− ' : ''}${text}${Icons.svg('close')}
                 </button>`;
     }
 

@@ -183,23 +183,29 @@ class CatalogSearch {
     find(filters, section, sort) {
         const query = new SearchQuery(filters.query, this.vocabulary);
         const matches = [];
-        const matchesAny = (selected, values) => !selected.size || values.some(value => selected.has(value));
+        const {excluded} = filters;
+        const matchesValue = (selected, omitted, value) => (!selected.size || selected.has(value)) && !omitted.has(value);
+        const overlaps = (set, values) => set.size && values.some(value => set.has(value));
+        const matchesAny = (selected, omitted, values) =>
+            (!selected.size || overlaps(selected, values)) && !overlaps(omitted, values);
         const needsChart = section === 'charts' || filters.levelsByMode.size
             || filters.chartDebuts.size || filters.stepmakers.size || filters.newCharts;
+        const excludesCharts = excluded.chartDebuts.size || excluded.stepmakers.size || excluded.labels.size;
         if (filters.minBpm != null && filters.maxBpm != null && filters.minBpm > filters.maxBpm) return matches;
         for (const {song, fields, charts} of this.entries) {
-            if (filters.categories.size && !filters.categories.has(song.category)) continue;
-            if (filters.cuts.size && !filters.cuts.has(song.cut)) continue;
-            if (filters.songDebuts.size && !filters.songDebuts.has(this.catalog.debutMixName(song))) continue;
-            if (!matchesAny(filters.artists, song.artists)) continue;
-            if (!matchesAny(filters.visuals, song.visualArtists)) continue;
+            if (!matchesValue(filters.categories, excluded.categories, song.category)) continue;
+            if (!matchesValue(filters.cuts, excluded.cuts, song.cut)) continue;
+            if (!matchesValue(filters.songDebuts, excluded.songDebuts, this.catalog.debutMixName(song))) continue;
+            if (!matchesAny(filters.artists, excluded.artists, song.artists)) continue;
+            if (!matchesAny(filters.visuals, excluded.visuals, song.visualArtists)) continue;
+            if (overlaps(excluded.labels, song.labels)) continue;
             if (filters.minBpm != null && (!song.bpmMax || song.bpmMax < filters.minBpm)) continue;
             if (filters.maxBpm != null && (!song.bpmMin || song.bpmMin > filters.maxBpm)) continue;
 
             const distance = query.matchDistance(fields);
-            const songLabel = matchesAny(filters.labels, song.labels);
+            const songLabel = !filters.labels.size || overlaps(filters.labels, song.labels);
             const relevance = CatalogSearch.relevance(fields[0], query, distance !== 0);
-            if (!needsChart && songLabel && distance !== Infinity) {
+            if (!needsChart && (!excludesCharts || !charts.length) && songLabel && distance !== Infinity) {
                 matches.push(this.songMatch(song, relevance, distance));
                 continue;
             }
@@ -212,9 +218,9 @@ class CatalogSearch {
                     const levels = filters.levelsByMode.get(chart.mode);
                     if (!levels || (levels.size && !levels.has(Fmt.level(chart.level)))) continue;
                 }
-                if (filters.chartDebuts.size && !filters.chartDebuts.has(this.catalog.debutMixName(chart))) continue;
-                if (!matchesAny(filters.stepmakers, chart.stepmakers)) continue;
-                if (!songLabel && !matchesAny(filters.labels, chart.labels)) continue;
+                if (!matchesValue(filters.chartDebuts, excluded.chartDebuts, this.catalog.debutMixName(chart))) continue;
+                if (!matchesAny(filters.stepmakers, excluded.stepmakers, chart.stepmakers)) continue;
+                if (overlaps(excluded.labels, chart.labels) || (!songLabel && !overlaps(filters.labels, chart.labels))) continue;
                 if (filters.newCharts && chart.introduced !== this.version.id) continue;
                 const chartDistance = distance === 0 ? 0 : query.matchDistance(entry.fields);
                 if (chartDistance === Infinity) continue;
