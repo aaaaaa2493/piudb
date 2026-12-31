@@ -30,3 +30,19 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+tasks.register('prepareDeploy', Sync) {
+    from 'docker'
+    from(tasks.named('bootJar')) {
+        into 'piudb/jar'
+        rename { 'piudb.jar' }
+    }
+    filesMatching('*.sh') {
+        permissions { unix '755' }
+    }
+    into 'deploy'
+}
+
+tasks.named('bootJar') {
+    finalizedBy 'prepareDeploy'
+}
