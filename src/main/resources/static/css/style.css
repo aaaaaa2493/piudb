@@ -718,9 +718,7 @@ dialog::backdrop { background: var(--overlay, #05060bcd); backdrop-filter: blur(
 #song-details { overflow-y: auto; overscroll-behavior: contain; }
 #song-details .artwork img { background: var(--base); }
 .preview-body { padding: var(--preview-padding); overflow-wrap: anywhere; }
-.preview-version { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 12px; font-weight: 600; }
-.preview-version .icon { width: 15px; height: 15px; }
-.preview-body h2 { font-size: clamp(23px, 5vw, 28px); margin: 7px 0 4px; }
+.preview-body h2 { font-size: clamp(23px, 5vw, 28px); margin: 0 0 4px; }
 .preview-artist { margin-top: 6px; color: var(--secondary-text); }
 .preview-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0; }
 .preview-meta .bpm, .preview-meta .song-label {

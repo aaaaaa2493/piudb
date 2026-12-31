@@ -17,17 +17,13 @@ class SongDialog {
         });
     }
 
-    open(match, release) {
-        const {song, chart, charts, other} = match;
+    open(match) {
+        const {song, chart, charts} = match;
         this.match = match;
         this.link.href = Fmt.songUrl(song.id, chart?.id);
 
         const titles = [...new Set(song.titles)].filter(title => title !== song.title);
         const properties = [song.cut, song.category, ...song.labels, song.identifier].filter(Boolean);
-        const item = chart ?? song;
-        const version = item.other && item.lastSeen
-            ? `Last seen in ${SongPresets.release(item.lastSeen)}`
-            : other ? 'Other versions' : SongPresets.release(release);
         const chartLabels = chart?.labels.filter(label => !song.labels.includes(label));
         const preview = chart ? `<div class="preview-chart">
                     ${HtmlPresets.chartInfo(chart)}
@@ -36,7 +32,6 @@ class SongDialog {
         this.details.innerHTML = `
             ${HtmlPresets.artwork(song.artwork, true)}
             <div class="preview-body">
-                <div class="preview-version">${Icons.svg('layers')}${version}</div>
                 <h2 id="random-title">${Fmt.escape(song.title)}</h2>
                 ${titles.length ? `<div class="muted">${Fmt.escape(titles.join(' / '))}</div>` : ''}
                 <div class="preview-artist">${Fmt.escape(song.artist)}</div>

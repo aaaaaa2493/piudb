@@ -116,7 +116,7 @@ class Library {
             });
         };
         byId('random').addEventListener('click', () => {
-            this.randomDialog.open(this.results.randomMatch(), this.catalog.releases.get(this.version.id));
+            this.randomDialog.open(this.results.randomMatch());
         });
         onLink('random-link', () => {
             const match = this.randomDialog.match;
